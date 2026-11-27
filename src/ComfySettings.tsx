@@ -1,4 +1,5 @@
 import {h3RawWorkflow} from './h3-raw-workflow.mjs'
+import {videoPresets} from './video-presets.mjs'
 import {pikaVideoWorkflow,piVideoWorkflow,detectVideoWorkflow} from './video-workflow.mjs'
 import {qwen21Workflow} from './qwen-workflow.mjs'
 import {detectMusicWorkflow,musicNames} from './music-workflow.mjs'
@@ -29,13 +30,21 @@ export default function ComfySettings({providers,baseUrl,change,onBusy}:{provide
     const next:Provider={id:selected||crypto.randomUUID(),name:name.trim()||'本地 ComfyUI',protocol:'comfyui',baseUrl:r.baseUrl,models:[name.trim()||'本地 ComfyUI'],enabled:true,imageEdit:!!(r.comfy.video||r.comfy.h3References||r.comfy.qwenReferences||r.comfy.bindings.images.length),comfy:r.comfy}
     change([...providers.filter(p=>p.id!==next.id),next],r.baseUrl);setSelected(next.id);setMessage('已更新待保存配置，请点击右下角“保存设置”。')
   }catch(e){setError((e as Error).message)}finally{setBusy(false);onBusy(false)}}
+  async function addVideoPresets(){setBusy(true);onBusy(true);setError('');setMessage('');try{
+    const ready:Provider[]=[],missing:string[]=[]
+    for(const p of videoPresets(url)){if(providers.some(v=>v.id===p.id)){missing.push(p.name+'：已有配置，请在模型 API 中启用');continue}const r=await request('POST','/api/comfy/inspect',{baseUrl:url,workflow:p.comfy!.workflow});if(r.ok)ready.push(p);else missing.push(p.name+'：'+r.message)}
+    if(ready.length)change([...providers,...ready],url)
+    setMessage(`已准备 ${ready.length} 个视频方案，请保存设置。`+(missing.length?' '+missing.join('；'):''))
+  }catch(e){setError((e as Error).message)}finally{setBusy(false);onBusy(false)}}
   return <div className="agent-settings"><div className="agent-intro"><div><h3>ComfyUI 本地工作流</h3><p>复用已有模型和扩写链，生成结果回到画布与瀑布流。</p></div></div>
     <label>工作流配置<select aria-label="工作流配置" disabled={busy} value={selected} onChange={e=>reset(e.target.value)}><option value="">新增工作流</option>{existing.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
     <label>ComfyUI 地址<input aria-label="ComfyUI 地址" disabled={busy} value={url} onChange={e=>{setUrl(e.target.value);setMessage('')}}/></label>
     <div className="tool-buttons"><button className="button" disabled={busy} onClick={check}>{busy?'正在检查…':'检测连接与工作流'}</button></div>
+    <button className="button" disabled={busy} onClick={addVideoPresets}>检测并添加四套视频方案</button>
+    <details><summary>视频方案与进阶组合</summary><p>基础选择：Pika 标准／节省显存、pi-H3 四步／两步。新增方案会出现在视频模型菜单。pi-H3 为实验方案，步数少不代表首次加载更快。</p><p>生成后自动高清：在视频参数的高级选项中开启；原片与 RelayVSR 2× 结果分别保存，也可在结果更多菜单单独放大。</p><p>暂未就绪：基础 H3 对照、潜空间二采、Pika 二采完整组合、Ref2VA 多模态参考。它们需要不同模型或调度验证，当前不能提交生成；不是将现有方案换个名称即可启用。</p></details>
     <div className="tool-buttons"><button className="button" disabled={busy} onClick={()=>{setSelected('');setName('Qwen-Image-2.1 · 本地');update(qwen21Workflow());setMessage('已载入独立 Qwen 2.1 模板，请检测模型文件后添加并保存；缺失权重可在依赖与安装下载。')}}>载入 Qwen-Image-2.1 模板</button></div>
-    <button className="button" disabled={busy} onClick={()=>{setSelected('');setUrl('http://127.0.0.1:8191');setName('MiniMax H3 视频 · Pika 六步');update(pikaVideoWorkflow());setMessage('已载入视频模板，请检测模型与节点后添加。')}}>载入 Pika 六步视频模板</button><button className="button" disabled={busy} onClick={()=>{setSelected('');setUrl('http://127.0.0.1:8191');setName('MiniMax H3 视频 · Pika 节省显存');update(pikaVideoWorkflow(true));setMessage('需要 KJ Low VRAM Attention 节点，检测后添加。')}}>载入 Pika 节省显存模板</button>
-    <details><summary>实验视频模板</summary>{([4,2] as const).map(steps=><button key={steps} className="button" disabled={busy} onClick={()=>{setSelected('');setUrl('http://127.0.0.1:8191');setName(`MiniMax H3 视频 · pi-H3 ${steps} 步`);update(piVideoWorkflow(steps));setMessage('独立 pi-H3 DWD 适配，不叠加 Pika。需要 piFlow 节点及对应权重；实际效果与显存需本机测试。')}}>载入 pi-H3 {steps} 步模板</button>)}</details>
+    <button className="button" disabled={busy} onClick={()=>{setSelected('');setUrl('http://127.0.0.1:8189');setName('MiniMax H3 视频 · Pika 六步');update(pikaVideoWorkflow());setMessage('已载入视频模板，请检测模型与节点后添加。')}}>载入 Pika 六步视频模板</button><button className="button" disabled={busy} onClick={()=>{setSelected('');setUrl('http://127.0.0.1:8189');setName('MiniMax H3 视频 · Pika 节省显存');update(pikaVideoWorkflow(true));setMessage('需要 KJ Low VRAM Attention 节点，检测后添加。')}}>载入 Pika 节省显存模板</button>
+    <details><summary>实验视频模板</summary>{([4,2] as const).map(steps=><button key={steps} className="button" disabled={busy} onClick={()=>{setSelected('');setUrl('http://127.0.0.1:8189');setName(`MiniMax H3 视频 · pi-H3 ${steps} 步`);update(piVideoWorkflow(steps));setMessage('独立 pi-H3 DWD 适配，不叠加 Pika。需要 piFlow 节点及对应权重；实际效果与显存需本机测试。')}}>载入 pi-H3 {steps} 步模板</button>)}</details>
     {config.h3References?.expansionNodeId&&<button className="button" onClick={()=>{setSelected('');setName('MiniMax-H3 · 原始提示词');update(h3RawWorkflow(config));setMessage('已移除扩写链；多参、LoRA 和采样保留。添加并保存为独立工作流。')}}>另建不扩写版本</button>}
     {config.qwenReferences&&<p className="notice">Qwen 2.1：无图文生图，1～10 图编辑。图 1 居中裁切到所选输出尺寸，其余参考保留比例；保持原构图时请选择图 1 的比例。自定义宽高为 32 的倍数。提示词原样传入，不自动扩写。<button className="button ghost" onClick={()=>update({...config,qwenReferences:undefined})}>改为手动映射</button></p>}
     <label>导入 API 工作流<input aria-label="导入 API 工作流" type="file" accept=".json,application/json" disabled={busy} onChange={e=>{void importFile(e.target.files?.[0]);e.target.value=''}}/></label>

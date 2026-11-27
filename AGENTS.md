@@ -73,3 +73,9 @@ Windows 本地 AI 创作桌面工具：同一项目在无限画布与瀑布流�
 正式 H3 生图名称改为“自动扩写”，新增 comfy-h3-raw 原始提示词；H3 多参配置的 expansionNodeId 现在可选。正式迁移备份在 data/workspace-update-backup-*；保留 3 项目、89 素材、90 任务，历史工作流名称同步改名。任务删除为软删除 deletedAt，频道隐藏但原素材和连线引用保留。runtime-log.mjs 只记录白名单任务状态，不记录提示词、密钥或上游错误原文。JobTiming 显示真实已记录起止时间，不能为旧任务编造生成耗时。CHANGELOG.md 记录产品版本；src/RuntimeSettings.tsx 为不占主界面的日志与更新入口。
 
 视频正式配置已备份至 data/video-activation-backup-*，启用 Pika 低显存，pi-H3 两步／四步配置默认关闭。5070 实测 Pika 450.041 秒、Relay 93.864 秒、pi 四步 454.096 秒、pi 两步 382.475 秒，均成功回存；缓存条件不同，不作为严格测速。85 项后端测试、工作台浏览器交互、Edge 视频播放及五份原生 ComfyUI 工作流往返校验通过。测试结束关闭 8191，其他生成引擎保持关闭；首尾帧、768p 和长视频仍未专项实机验收。
+
+## 2026-11-27 工作台 0.2.1
+
+用户要求整合后台并开放视频方案，现统一到 8189；此前 8191 分离方案及 pi 默认停用已被本段取代。comfy 使用 profiles/studio，用户目录仍沿用 h3/user；prepareUnified 通过 junction 只引用指定 rgthree、视频版 KJNodes、piFlow，避免新旧 KJNodes 双载，不更新原插件。旧 video 引擎仅在运行时显示，禁止随应用自动启动；VoiceStudio 保持独立。
+
+四套视频 provider 已启用且指向 8189：Pika 低显存／标准、pi 四步／两步。videoPostprocess=relay2 是用户主动勾选的任务参数，成功保存原片后另建高清任务；parentJobId、postprocessJobIds 保留关联，高清失败不覆盖原片成功状态，不自动恢复中断的编排。统一后台已依次实测图像、ACE 音乐、Pika 标准及自动 Relay，结束后关闭；87 后端测试通过。正式迁移 data/unified-backup-* 保留 3 项目、91 素材、93 任务。二采、全流程、Ref2VA、基础对照仍未开放，不把菜单说明当成已接入。

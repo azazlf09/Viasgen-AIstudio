@@ -63,7 +63,7 @@ export function createApp({ dataDir = path.join(root, 'data'), secretStore, cliR
   const engines=registerEngines({app,store,dataDir})
   const installer=registerInstaller({app,dataDir,engines})
   registerAudioTools({app,store,dataDir,jobsRunning,controllers})
-  registerVideoTools({app,store,dataDir,jobsRunning,controllers})
+  const videoTools=registerVideoTools({app,store,dataDir,jobsRunning,controllers})
   registerAgents({ app, store, dataDir, controllers, jobsRunning, runner: agentRunner, detector: agentDetector })
   app.post('/api/voice/detect', async (req,res) => res.json(await detectVoice(req.body.baseUrl)))
   app.post('/api/comfy/inspect', async (req,res) => res.json(await inspectComfy(req.body.baseUrl, req.body.workflow)))
@@ -75,7 +75,7 @@ export function createApp({ dataDir = path.join(root, 'data'), secretStore, cliR
   })
   const getKey = id => secrets.get(id) || secretStore?.get(id) || ''
   const publicSettings = () => ({ ...store.data.settings, secretStorage: secretStore ? '系统加密' : '仅本次会话', providers: store.data.settings.providers.map(p => ({ ...p, hasKey: Boolean(getKey(p.id)) })) })
-  app.get('/api/health', (_req, res) => res.json({ app: 'local-canvas-studio', version: '0.2.0' }))
+  app.get('/api/health', (_req, res) => res.json({ app: 'local-canvas-studio', version: '0.2.1' }))
   app.get('/api/state', (_req, res) => res.json({ ...store.data, settings: publicSettings(), dataDir }))
   app.post('/api/projects', (req, res) => {
     const p = newProject(clean(req.body.name, 100).trim() || '未命名项目')
@@ -205,6 +205,7 @@ export function createApp({ dataDir = path.join(root, 'data'), secretStore, cliR
     const musicIssue=musicError(req.body.music,provider,kind)
     if(musicIssue)throw fail(musicIssue)
     if(isMusic(provider)&&kind==='audio')job.music=normalizeMusic(req.body.music,provider)
+    if(req.body.videoPostprocess!==undefined){if(req.body.videoPostprocess!=='relay2'||kind!=='video'||!provider?.comfy?.video)throw fail('自动高清仅支持本地视频工作流');job.videoPostprocess='relay2'}
     if(req.body.seed!==undefined){if(provider?.protocol!=='comfyui'||!Number.isSafeInteger(req.body.seed)||req.body.seed<0||req.body.seed>=2**48)throw fail('固定种子须为 0～2⁴⁸−1 的整数，且仅用于本地工作流');job.seed=req.body.seed}
     if(req.body.sourceAssetId){if(!store.data.assets.some(a=>a.id===req.body.sourceAssetId&&a.projectId===p.id))throw fail('原始素材不属于当前项目');job.sourceAssetId=req.body.sourceAssetId}
     Object.assign(job,{skillVersion:Number.isInteger(req.body.skillVersion)?req.body.skillVersion:undefined,skillStep:clean(req.body.skillStep,100),skillRunId:clean(req.body.skillRunId,80)})
@@ -252,6 +253,9 @@ export function createApp({ dataDir = path.join(root, 'data'), secretStore, cliR
       if (job.status !== 'cancelled') job.status = 'succeeded'
     } catch (e) { if (job.status !== 'cancelled') { job.status = 'failed'; job.error = clean(e.message, 1500) } }
     finally { job.finishedAt = Date.now(); jobsRunning.delete(job.id); controllers.delete(job.id); store.save() }
+    if(job.status==='succeeded'&&job.videoPostprocess==='relay2'){
+      for(const id of job.outputIds){try{const source=store.data.assets.find(a=>a.id===id);const next=await videoTools.enqueue(source,provider,{parentJobId:job.id});(job.postprocessJobIds??=[]).push(next.job.id);store.save();await next.done}catch(e){job.postprocessError=clean(e.message,500);store.save()}}
+    }
   }
   app.use('/media', express.static(path.join(dataDir, 'assets'), { dotfiles: 'deny', setHeaders: res => res.setHeader('Content-Security-Policy', "default-src 'none'") }))
   app.use(express.static(path.join(root, 'dist')))

@@ -4,6 +4,18 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import {startServer} from '../server/app.mjs'
+import {engineSpec,prepareUnified} from '../server/engines.mjs'
+test('统一后台只引用指定插件版本，保留原节点与用户工作流目录',()=>{
+ const root=fs.mkdtempSync(path.join(os.tmpdir(),'studio-unified-'))
+ for(const dir of ['profiles/h3/custom_nodes/rgthree-comfy','profiles/h3/custom_nodes/ComfyUI-KJNodes','profiles/video/custom_nodes/ComfyUI-KJNodes','profiles/video/custom_nodes/ComfyUI-piFlow'])fs.mkdirSync(path.join(root,dir),{recursive:true})
+ prepareUnified(root);prepareUnified(root)
+ assert.equal(fs.realpathSync(path.join(root,'profiles/studio/custom_nodes/ComfyUI-KJNodes')),fs.realpathSync(path.join(root,'profiles/video/custom_nodes/ComfyUI-KJNodes')))
+ assert.ok(fs.existsSync(path.join(root,'profiles/h3/custom_nodes/ComfyUI-KJNodes')))
+ const spec=engineSpec('comfy',root)
+ assert.equal(spec.port,8189);assert.ok(spec.args.includes(path.join(root,'profiles/studio')));assert.ok(spec.args.includes(path.join(root,'profiles/h3/user')))
+ assert.ok(spec.args.includes(path.join(root,'models')))
+ assert.ok(spec.args.includes('rgthree-comfy')&&spec.args.includes('ComfyUI-piFlow'))
+})
 test('引擎配置独立保存，未知引擎、相对路径及停止外部进程被拒绝',async()=>{
  const dataDir=fs.mkdtempSync(path.join(os.tmpdir(),'studio-engine-')),r=await startServer({port:0,dataDir})
  const call=(route,body,method='POST')=>fetch(r.url+route,{method,headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})

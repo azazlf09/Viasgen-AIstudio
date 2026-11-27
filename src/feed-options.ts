@@ -22,6 +22,7 @@ export function ratioChoices(draft:Draft, provider?:Provider) {
 }
 export function selectModel(draft:Draft, providerId:string, model:string, settings:Settings):Draft {
   const next={...draft,providerId,model}, ratios=ratioChoices(next,settings.providers.find(p=>p.id===providerId))
+  if(next.kind!=='video'||!settings.providers.find(p=>p.id===providerId)?.comfy?.video)next.videoPostprocess=undefined
   if(next.kind!=='audio'||!isMusic(settings.providers.find(p=>p.id===providerId)))next.music=undefined
   if(next.kind==='audio'&&settings.providers.find(p=>p.id===providerId)?.comfy?.music?.engine==='yue2')next.music={...musicDefaults,...next.music,instrumental:false}
   if(next.kind!=='audio'||!supportsVoiceDuration(settings.providers.find(p=>p.id===providerId),model))next.speechDuration=undefined
@@ -38,7 +39,7 @@ export function selectModel(draft:Draft, providerId:string, model:string, settin
 export function switchKind(draft:Draft,kind:Kind,settings:Settings,saved?:Draft):Draft {
   const choices=modelChoices(settings,kind), candidate=saved||{prompt:draft.prompt,kind,providerId:'',model:'',ratio:kind==='video'?'16:9':'1:1',count:1,references:[],duration:5,resolution:'720p'}
   const selected=choices.find(c=>c.providerId===candidate.providerId&&c.model===candidate.model)||choices[0]
-  return selectModel({music:undefined,speechDuration:undefined,comfyLoras:undefined,sizeMode:'preset',width:undefined,height:undefined,systemPrompt:'',temperature:.7,maxTokens:2048,stream:true,skillId:undefined,skillVersion:undefined,skillStep:undefined,skillRunId:undefined,outputFormat:'text',maskAssetId:undefined,operation:undefined,history:[],purpose:undefined,voice:undefined,duration:5,resolution:'720p',...candidate,kind},selected?.providerId||'',selected?.model||'',settings)
+  return selectModel({videoPostprocess:undefined,music:undefined,speechDuration:undefined,comfyLoras:undefined,sizeMode:'preset',width:undefined,height:undefined,systemPrompt:'',temperature:.7,maxTokens:2048,stream:true,skillId:undefined,skillVersion:undefined,skillStep:undefined,skillRunId:undefined,outputFormat:'text',maskAssetId:undefined,operation:undefined,history:[],purpose:undefined,voice:undefined,duration:5,resolution:'720p',...candidate,kind},selected?.providerId||'',selected?.model||'',settings)
 }
 export function referenceLimit(draft:Draft,provider?:Provider) {
   if(draft.kind==='audio')return 0

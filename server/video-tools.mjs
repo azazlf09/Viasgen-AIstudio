@@ -17,20 +17,15 @@ export function relayWorkflow(file){return {
  '9':{class_type:'SaveVideo',inputs:{video:['8',0],filename_prefix:'Viasgen/RelayVSR-2x',format:'mp4','format.codec':'h264'}}
 }}
 export function registerVideoTools({app,store,dataDir,jobsRunning,controllers}){
- app.post('/api/video/:id/upscale',async(req,res)=>{
-  const source=store.data.assets.find(a=>a.id===req.params.id&&a.projectId===req.body.projectId&&a.mime.startsWith('video/'))
-  if(!source)throw fail('当前项目中找不到这份视频')
-  if(req.body.confirm!==true)throw fail('请确认生成独立的 2× 高清版本')
-  const provider=store.data.settings.providers.find(p=>p.id===req.body.providerId&&p.enabled&&p.protocol==='comfyui'&&p.comfy?.kind==='video')
-  if(!provider)throw fail('请选择已启用的本地视频后台')
+ async function enqueue(source,provider,{parentJobId}={}){
   const base=comfyUrl(provider.baseUrl),check=await inspectComfy(base,relayWorkflow('pending.mp4'))
   if(!check.ok)throw fail(check.message)
   const folder=path.resolve(dataDir,'assets'),file=path.resolve(folder,source.filename)
   if(path.dirname(file)!==folder)throw fail('素材路径无效')
-  const job={id:randomUUID(),projectId:source.projectId,kind:'video',providerId:provider.id,model:'RelayVSR · 2× 高清',prompt:'高清放大 · '+source.name,ratio:'1:1',count:1,references:[],sourceAssetId:source.id,operation:'relay2',status:'queued',createdAt:Date.now(),outputIds:[]}
+  const job={id:randomUUID(),projectId:source.projectId,kind:'video',providerId:provider.id,model:'RelayVSR · 2× 高清',prompt:'高清放大 · '+source.name,ratio:'1:1',count:1,references:[],sourceAssetId:source.id,operation:'relay2',parentJobId,status:'queued',createdAt:Date.now(),outputIds:[]}
   const controller=new AbortController(),signal=AbortSignal.any([controller.signal,AbortSignal.timeout(7200000)])
-  jobsRunning.add(job.id);controllers.set(job.id,controller);store.data.jobs.unshift(job);store.save();res.json(job)
-  try{
+  jobsRunning.add(job.id);controllers.set(job.id,controller);store.data.jobs.unshift(job);store.save()
+  const done=(async()=>{try{
    job.status='running';store.save()
    const form=new FormData();form.append('image',new Blob([fs.readFileSync(file)],{type:source.mime}),'viasgen-video-'+job.id+path.extname(file));form.append('type','input');form.append('overwrite','false')
    const upload=await fetch(base+'/upload/image',{method:'POST',body:form,signal,redirect:'error'});if(!upload.ok)throw Error('视频上传失败 HTTP '+upload.status)
@@ -51,5 +46,16 @@ export function registerVideoTools({app,store,dataDir,jobsRunning,controllers}){
    }
   }catch(e){if(job.status!=='cancelled'){job.status='failed';job.error=e.message}}
   finally{job.finishedAt=Date.now();jobsRunning.delete(job.id);controllers.delete(job.id);store.save()}
+  })()
+  return {job,done}
+ }
+ app.post('/api/video/:id/upscale',async(req,res)=>{
+  const source=store.data.assets.find(a=>a.id===req.params.id&&a.projectId===req.body.projectId&&a.mime.startsWith('video/'))
+  if(!source)throw fail('当前项目中找不到这份视频')
+  if(req.body.confirm!==true)throw fail('请确认生成独立的 2× 高清版本')
+  const provider=store.data.settings.providers.find(p=>p.id===req.body.providerId&&p.enabled&&p.protocol==='comfyui'&&p.comfy?.kind==='video')
+  if(!provider)throw fail('请选择已启用的本地视频后台')
+  res.json((await enqueue(source,structuredClone(provider))).job)
  })
+ return {enqueue}
 }

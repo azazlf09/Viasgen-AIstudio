@@ -35,13 +35,14 @@ test('取消下载保留临时文件，断点错位被拒绝',async()=>{
  assert.equal(fs.existsSync(target),false);assert.equal(fs.readFileSync(target+'.part','utf8'),'abcd')
  await assert.rejects(downloadVerified({url:'https://fixture',sha256:hash('other')},target,{fetcher:async()=>new Response('x',{status:206,headers:{'Content-Range':'bytes 0-0/1'}})}),/断点/)
 })
-test('独立目录不接管旧环境；受管 Comfy 使用新布局，旧 G 盘模板保持',()=>{
+test('独立目录不接管旧环境；受管 Comfy 使用统一 profile，模型和用户目录仍在安装根内',()=>{
  const root=tmp();fs.mkdirSync(path.join(root,'comfy'));fs.writeFileSync(path.join(root,'comfy','main.py'),'existing')
  assert.throws(()=>managedDirectory(root,'comfy'),/不会覆盖/)
  assert.throws(()=>managedDirectory('relative','comfy'))
  const folder=path.join(tmp(),'comfy');fs.mkdirSync(folder);fs.writeFileSync(path.join(folder,'.viasgen-managed.json'),JSON.stringify({id:'comfy',complete:true,compute:'cpu'}))
- assert.ok(engineSpec('comfy',folder).args.includes(folder))
- assert.ok(!engineSpec('comfy',folder).args.includes('--extra-model-paths-config'))
+ assert.ok(engineSpec('comfy',folder).args.includes(path.join(folder,'profiles/studio')))
+ assert.ok(engineSpec('comfy',folder).args.includes(path.join(folder,'profiles/studio-extra-paths.yaml')))
+ assert.ok(engineSpec('comfy',folder).args.includes(path.join(folder,'user')))
  assert.ok(engineSpec('comfy',folder).args.includes('--cpu'))
  assert.equal(engineSpec('comfy',folder).env.PYTHONUTF8,'1')
  assert.throws(()=>managedDirectory(path.dirname(folder),'comfy'),/已经安装完成/)
