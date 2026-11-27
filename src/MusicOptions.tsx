@@ -1,0 +1,16 @@
+import {musicEngine} from './music-workflow.mjs'
+import type {Draft,Provider,MusicParams} from './types'
+import {musicDefaults,musicError,musicKeys,musicLanguages} from './music.mjs'
+import './music.css'
+export default function MusicOptions({draft,provider,change}:{draft:Draft;provider?:Provider;change:(v:Partial<Draft>)=>void}) {
+  const engine=musicEngine(provider),yue=engine==='yue2',ace=engine==='ace-step15'
+  const m={...musicDefaults,...(yue?{instrumental:false}:{}),...draft.music},error=musicError(draft.music,provider)
+  const update=(value:Partial<MusicParams>)=>change({music:{...m,...value},speechDuration:undefined})
+  return <div className="music-options">
+    <div className="music-row"><label className="fc-field">创作方式<select aria-label="音乐创作方式" value={m.instrumental?'instrumental':'song'} onChange={e=>update({instrumental:e.target.value==='instrumental'})}><option value="instrumental" disabled={yue}>纯音乐 / 配乐</option><option value="song">带歌词歌曲</option></select></label><label className="fc-field">{ace?'目标时长（秒）':'最长时长（秒）'}<input aria-label="音乐时长" type="number" min={10} max={180} value={Number.isFinite(m.duration)?m.duration:''} onChange={e=>update({duration:e.target.value===''?NaN:Number(e.target.value)})}/></label></div>
+    {!m.instrumental&&<label className="fc-field">歌词<textarea aria-label="音乐歌词" rows={5} maxLength={10000} placeholder={'[Verse]\n填写主歌歌词\n\n[Chorus]\n填写副歌歌词'} value={m.lyrics} onChange={e=>update({lyrics:e.target.value})}/></label>}
+    <details><summary>节奏与音乐规划</summary>{!ace&&<label className="music-check"><input aria-label="附加节奏条件" type="checkbox" checked={!!m.useTheory} onChange={e=>update({useTheory:e.target.checked})}/>附加速度、调式与拍号（默认只用你的描述）</label>}<div className="music-row"><label className="fc-field">速度 BPM<input disabled={!ace&&!m.useTheory} aria-label="音乐 BPM" type="number" min={10} max={300} value={Number.isFinite(m.bpm)?m.bpm:''} onChange={e=>update({bpm:e.target.value===''?NaN:Number(e.target.value)})}/></label><label className="fc-field">拍号<select disabled={!ace&&!m.useTheory} aria-label="音乐拍号" value={m.timesignature} onChange={e=>update({timesignature:e.target.value})}>{['2','3','4','6'].map(v=><option key={v} value={v}>{v}/{v==='6'?'8':'4'}</option>)}</select></label></div><div className="music-row"><label className="fc-field">调式<select disabled={!ace&&!m.useTheory} aria-label="音乐调式" value={m.keyscale} onChange={e=>update({keyscale:e.target.value})}>{musicKeys.map(v=><option key={v}>{v}</option>)}</select></label>{!m.instrumental&&<label className="fc-field">演唱语言<select aria-label="演唱语言" value={m.language} onChange={e=>update({language:e.target.value})}>{musicLanguages.map(v=><option key={v} value={v}>{({zh:'中文',en:'英语',ja:'日语',ko:'韩语',yue:'粤语',unknown:'未指定'} as Record<string,string>)[v]||v}</option>)}</select></label>}</div>{engine!=='minimax-music3'&&<label className="music-check"><input aria-label="音乐规划" type="checkbox" checked={m.generateAudioCodes} onChange={e=>update({generateAudioCodes:e.target.checked})}/>{yue?'启用旋律与和弦规划（ABC）':'启用音乐规划（推荐，首次生成较慢）'}</label>}</details>
+    {!ace&&<small>这里限制最长生成时间，不会强制补足；即使填 180 秒，模型也可能在十几秒结束。需要固定长度时可先用 ACE-Step，或生成后裁剪。{yue?'当前先支持带歌词歌曲；纯音乐可选 ACE-Step 或 MiniMax。':''}</small>}
+    <small>在创作描述中填写曲风、乐器与情绪。建议先试 30 秒；时长、速度和调式是生成目标，实际以试听为准。</small>{error&&<p role="alert">{error}</p>}
+  </div>
+}

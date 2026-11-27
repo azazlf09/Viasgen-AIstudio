@@ -1,0 +1,10 @@
+.feed-frame{position:relative;display:flex;flex:1;min-width:0;min-height:0}
+.feed-frame .creation-feed{scroll-behavior:auto;scrollbar-gutter:stable;overscroll-behavior:contain}
+.feed-frame .creation-feed::-webkit-scrollbar{width:14px}
+.feed-frame .creation-feed::-webkit-scrollbar-track{background:#181818;border-radius:8px}
+.feed-frame .creation-feed::-webkit-scrollbar-thumb{background:#555;border:3px solid #181818;border-radius:9px;min-height:56px}
+.feed-frame .creation-feed::-webkit-scrollbar-thumb:hover{background:#888;border-width:2px}
+.feed-jumps{position:absolute;right:22px;top:45%;display:flex;flex-direction:column;gap:6px;z-index:4}
+.feed-jumps button{width:34px;height:34px;display:grid;place-items:center;background:#282828e8;border:1px solid #444;border-radius:50%;color:#bbb;box-shadow:0 2px 8px #0003}
+.feed-jumps button:hover,.feed-jumps button:focus-visible{background:#444;color:#fff}
+.engine-settings{display:grid;gap:18px}.engine-settings .tool-title{justify-content:space-between;gap:12px}.engine-settings [role=status]{font-size:12px;color:#999}.engine-settings [role=alert]{color:#dfa19c}.engine-settings .check-label{margin:14px 0}

@@ -1,0 +1,132 @@
+{
+  "version": 1,
+  "engines": {
+    "ffmpeg": {
+      "url": "https://github.com/GyanD/codexffmpeg/releases/download/9.1/ffmpeg-9.1-essentials_build.zip",
+      "sha256": "b9bbbb3acece000cbeec994f856649354e52c773807841e78908374b24d658fd",
+      "bytes": 119467219
+    },
+    "comfy": {
+      "repo": "Comfy-Org/ComfyUI",
+      "revision": "989d93d0d968e704c589ce0146bb18c77f6b50cc",
+      "url": "https://codeload.github.com/Comfy-Org/ComfyUI/zip/989d93d0d968e704c589ce0146bb18c77f6b50cc",
+      "sha256": "2cf3eef6f4016b234dcc8c2d978abe42e6665121f1ca008ca60acb62fe830c63",
+      "bytes": 13715676
+    },
+    "voice": {
+      "repo": "debpalash/VoiceStudio",
+      "revision": "beeaae08204f0de5f49d4a087ef2b0ea8fecfcb9",
+      "url": "https://codeload.github.com/debpalash/VoiceStudio/zip/beeaae08204f0de5f49d4a087ef2b0ea8fecfcb9",
+      "sha256": "c52cc4dbcc257f8512d00df31a09a47f2ba011d1891563a9b0e08973a05e61b3",
+      "bytes": 53298231
+    },
+    "rgthree": {
+      "repo": "rgthree/rgthree-comfy",
+      "revision": "bc48c6aaeca87bedbc14245d89f9bc6be37a630e",
+      "url": "https://codeload.github.com/rgthree/rgthree-comfy/zip/bc48c6aaeca87bedbc14245d89f9bc6be37a630e",
+      "sha256": "3f602596ad4cf6b35dd81040bc59f3516be4acbd8ec21da16be4ed8bb347a8a6",
+      "bytes": 4111183
+    },
+    "uv": {
+      "url": "https://github.com/astral-sh/uv/releases/download/0.13.10/uv-x86_64-pc-windows-msvc.zip",
+      "sha256": "297b3881fe1adfb922becc2c1613202abb41dc83ea5ff43d472aa087ca1f8683",
+      "bytes": 0
+    }
+  },
+  "models": [
+    {
+      "id": "h3",
+      "name": "MiniMax H3 · W4A8 + 扩写",
+      "note": "NVIDIA 新显卡量化路线；约 34 GiB，另需导入 H3 API 工作流。",
+      "repo": "Comfy-Org/MiniMax-H3-Image",
+      "revision": "a70325ac34ca5c0c83df578bb5e02237460c1d8d",
+      "page": "https://huggingface.co/Comfy-Org/MiniMax-H3-Image",
+      "files": [
+        {
+          "path": "diffusion_models/minimax_h3_image_pruned_w4a8.safetensors",
+          "url": "https://huggingface.co/Comfy-Org/MiniMax-H3-Image/resolve/a70325ac34ca5c0c83df578bb5e02237460c1d8d/diffusion_models/minimax_h3_image_pruned_w4a8.safetensors",
+          "sha256": "517cc19b85348386f4df7c806dce80d839d0899e7cdaa3e1dbb09de964381dbb",
+          "bytes": 12549794530
+        },
+        {
+          "path": "text_encoders/qwen3.5_9b_w4a8_gptq.safetensors",
+          "url": "https://huggingface.co/Comfy-Org/MiniMax-H3-Image/resolve/a70325ac34ca5c0c83df578bb5e02237460c1d8d/text_encoders/qwen3.5_9b_w4a8_gptq.safetensors",
+          "sha256": "4cc6a1543ad2061806da46f35f90cadb4801dcba246c44782cf42ec0feb6407c",
+          "bytes": 7343591088
+        },
+        {
+          "path": "text_encoders/qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors",
+          "url": "https://huggingface.co/Comfy-Org/MiniMax-H3-Image/resolve/a70325ac34ca5c0c83df578bb5e02237460c1d8d/text_encoders/qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors",
+          "sha256": "35a88d51044231fe332301d7a62aa81e3f2cba62febeb446e2c1e3e0ef76f2c6",
+          "bytes": 15687142551
+        },
+        {
+          "path": "vae/minimax_h3_image_vae_fp16.safetensors",
+          "url": "https://huggingface.co/Comfy-Org/MiniMax-H3-Image/resolve/a70325ac34ca5c0c83df578bb5e02237460c1d8d/vae/minimax_h3_image_vae_fp16.safetensors",
+          "sha256": "d80e9c2e5cfc9844869961ff5a58c9a9e52182df6bfb30b26018dd7f348721af",
+          "bytes": 1168505312
+        }
+      ]
+    },
+    {
+      "id": "minimax",
+      "name": "MiniMax Music 3 · INT8",
+      "note": "本地歌曲 / 纯音乐；安装后导入对应 API 工作流。",
+      "repo": "Comfy-Org/MiniMax-Music-3",
+      "revision": "9e364ccd290a401561091fb441ed19cd7de92550",
+      "page": "https://huggingface.co/Comfy-Org/MiniMax-Music-3",
+      "files": [
+        {
+          "path": "diffusion_models/minimax_music3_dit_int8_convrot.safetensors",
+          "url": "https://huggingface.co/Comfy-Org/MiniMax-Music-3/resolve/9e364ccd290a401561091fb441ed19cd7de92550/diffusion_models/minimax_music3_dit_int8_convrot.safetensors",
+          "sha256": "d6b959633e69899f99f3a92d6741c0fe79f26958a30811e50e372ef978b24d5f",
+          "bytes": 2502161682
+        },
+        {
+          "path": "text_encoders/minimax_music3_text_encoder_pruned_int8_convrot.safetensors",
+          "url": "https://huggingface.co/Comfy-Org/MiniMax-Music-3/resolve/9e364ccd290a401561091fb441ed19cd7de92550/text_encoders/minimax_music3_text_encoder_pruned_int8_convrot.safetensors",
+          "sha256": "010b7416d2336a08c711bc22ee65849c9623069ddb7d89bec011a75699e52014",
+          "bytes": 9196611886
+        },
+        {
+          "path": "vae/minimax_music3_dav.safetensors",
+          "url": "https://huggingface.co/Comfy-Org/MiniMax-Music-3/resolve/9e364ccd290a401561091fb441ed19cd7de92550/vae/minimax_music3_dav.safetensors",
+          "sha256": "2a32155b769be01445fcc2a8663b910fc9e1751e18dc1c3ec528064512d9ef0c",
+          "bytes": 216696128
+        }
+      ]
+    },
+    {
+      "id": "yue2",
+      "name": "YuE2 · INT8",
+      "note": "当前接入为歌曲；商用条件请查看模型许可。",
+      "repo": "Comfy-Org/YuE2",
+      "revision": "2f76ca75e6ee094169de899cc7fc99d6887e2196",
+      "page": "https://huggingface.co/Comfy-Org/YuE2",
+      "files": [
+        {
+          "path": "checkpoints/yue2_3b_int8_convrot.safetensors",
+          "url": "https://huggingface.co/Comfy-Org/YuE2/resolve/2f76ca75e6ee094169de899cc7fc99d6887e2196/checkpoints/yue2_3b_int8_convrot.safetensors",
+          "sha256": "96fe199377309001ed8cd26a944baeee8cc31a20ba7c36d1d3c0a7e1f4149db6",
+          "bytes": 3960938800
+        }
+      ]
+    },
+    {
+      "id": "ace",
+      "name": "ACE-Step 1.5 Turbo",
+      "note": "歌曲 / 纯音乐；安装后导入对应 API 工作流。",
+      "repo": "Comfy-Org/ace_step_1.5_ComfyUI_files",
+      "revision": "371bb1680f8c88d8c1083f6ffb6330d3d55bff76",
+      "page": "https://huggingface.co/Comfy-Org/ace_step_1.5_ComfyUI_files",
+      "files": [
+        {
+          "path": "checkpoints/ace_step_1.5_turbo_aio.safetensors",
+          "url": "https://huggingface.co/Comfy-Org/ace_step_1.5_ComfyUI_files/resolve/371bb1680f8c88d8c1083f6ffb6330d3d55bff76/checkpoints/ace_step_1.5_turbo_aio.safetensors",
+          "sha256": "67b0f43aa5c51c840bd0228e6a935d8ff416ec87e5df2fc0637da17a561252bc",
+          "bytes": 10025478736
+        }
+      ]
+    }
+  ]
+}

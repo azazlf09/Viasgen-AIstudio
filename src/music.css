@@ -1,0 +1,14 @@
+.music-options{display:grid;gap:12px;width:100%;min-width:0}
+.music-row{display:flex;gap:12px}
+.music-row>.fc-field{flex:1;min-width:0}
+.music-options label.fc-field{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:7px;padding:0;font-size:12px}
+.music-options select,.music-options input[type=number]{width:100%;min-width:0;box-sizing:border-box}
+.music-options textarea{width:100%;min-height:120px;resize:vertical;background:var(--surface,#222);color:inherit;border:1px solid #444;border-radius:8px;padding:10px;box-sizing:border-box}
+.music-options summary{cursor:pointer;font-size:12px;color:#aaa;padding:4px 0 10px}
+.music-options details .music-row{margin-bottom:12px}
+.music-options label.music-check{display:flex;flex-direction:row;align-items:center;justify-content:flex-start;gap:8px;font-size:12px}
+.music-options .music-check input[type=checkbox]{width:14px;height:14px;flex:none}
+.music-options small{color:#929297;font-size:11px;line-height:1.6}
+.music-options p[role=alert]{color:#ef9c9c;font-size:12px;margin:0}
+
+.music-run-info{margin:12px 0;font-size:12px;color:#aaa}.music-run-info summary{cursor:pointer}.music-run-info p{line-height:1.8}.music-run-info b{display:block;font-size:12px;font-weight:500;margin-top:12px}.music-run-info pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;line-height:1.8;background:#222;border:1px solid #363636;border-radius:8px;padding:12px;color:#ccc}.music-run-info small{font-size:11px}
