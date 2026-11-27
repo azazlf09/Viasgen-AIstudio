@@ -1,3 +1,4 @@
+import {selectModel} from './feed-options'
 import { supports } from './creative'
 import {supportsCustomSize} from './image-size.mjs'
 import { create } from 'zustand'
@@ -73,6 +74,7 @@ export const useStudio = create<Studio>((set, get) => ({
     const modality = options.kind || 'image'
     const provider = get().settings.providers.find(v => supports(v,modality))
     const node: StudioNode = { id: crypto.randomUUID(), type: kind, position, data: { title: kind === 'text' ? '文本节点' : kind === 'generator' ? '生成节点' : '素材', text: kind === 'text' ? options.text ?? '' : '', assetId, kind: modality, ...(kind === 'generator' ? { params: { ...p.draft, music:modality==='audio'&&provider?.id===p.draft.providerId?p.draft.music:undefined, speechDuration:modality==='audio'&&provider?.id===p.draft.providerId?p.draft.speechDuration:undefined,comfyLoras:modality==='image'&&provider?.id===p.draft.providerId?p.draft.comfyLoras:undefined,sizeMode:supportsCustomSize({kind:modality},provider)?p.draft.sizeMode:'preset',providerId: provider?.id || '', model: provider?.models[0] || '', prompt: '', references: [], maskAssetId:undefined, operation:undefined, history:[], purpose:undefined, skillId:undefined, skillVersion:undefined, skillStep:undefined, skillRunId:undefined, systemPrompt:'', outputFormat:'text', kind: modality } } : {}) } }
+    if(kind==='generator'&&node.data.params)node.data.params=selectModel(node.data.params,provider?.id||'',provider?.models[0]||'',get().settings)
     get().patch({ ...appendNode(p, node, options.source || options.target ? options : undefined), mode: 'canvas' }, true); set({ selectedNode: node.id })
   },
   async addAsset(file) {

@@ -1,3 +1,6 @@
+import {switchKind} from './feed-options'
+import VideoUpscale from './VideoUpscale'
+import DeleteJob from './DeleteJob'
 import MusicRunInfo from './MusicRunInfo'
 import './feed-navigation.css'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
@@ -20,7 +23,8 @@ export default function CreationFeed({ favorites, onUpload }: { favorites: boole
   const [filter, setFilter] = useState('all')
   const scroll = useRef<HTMLDivElement>(null)
   const assets = s.assets.filter(a => a.projectId === s.currentId)
-  const jobs = s.jobs.filter(j => j.projectId === s.currentId)
+  const allJobs = s.jobs.filter(j => j.projectId === s.currentId)
+  const jobs = allJobs.filter(j=>!j.deletedAt)
   const history=useRef<HTMLDivElement>(null),follow=useRef(true)
   const [edges,setEdges]=useState({top:true,bottom:true})
   function measure(){const el=scroll.current;if(!el)return;const bottom=el.scrollHeight-el.clientHeight-el.scrollTop<24;setEdges({top:el.scrollTop<24,bottom});follow.current=bottom}
@@ -28,7 +32,7 @@ export default function CreationFeed({ favorites, onUpload }: { favorites: boole
   useLayoutEffect(()=>{follow.current=true;jump(true,false)},[s.currentId,query,filter,favorites])
   useEffect(()=>{const el=scroll.current,content=history.current;if(!el||!content)return;const observer=new ResizeObserver(()=>{if(follow.current)jump(true,false);else measure()});observer.observe(content);observer.observe(el);return()=>observer.disconnect()},[s.currentId])
   useLayoutEffect(()=>{if(follow.current)jump(true,false)},[jobs.length,assets.length])
-  const generated = new Set(jobs.flatMap(j => j.outputIds))
+  const generated = new Set(allJobs.flatMap(j => j.outputIds))
   const rows: { id: string; createdAt: number; prompt: string; assets: Asset[]; job?: Job }[] = [
     ...jobs.map(j => ({ id: j.id, createdAt: j.createdAt, prompt: j.prompt, assets: assets.filter(a => j.outputIds.includes(a.id)), job: j })),
     ...assets.filter(a => !generated.has(a.id)).map(a => ({ id: a.id, createdAt: a.createdAt, prompt: a.prompt || a.name, assets: [a], job: undefined }))
@@ -52,12 +56,12 @@ export default function CreationFeed({ favorites, onUpload }: { favorites: boole
       <p className="batch-prompt">{row.prompt}</p>
       <div className="batch-meta">{row.job ? <>{row.job.model || '未选择模型'}<i/> {row.job.kind === 'text' ? '文本' : row.job.kind === 'audio' ? voiceDurationLabel(row.job) : `${imageSizeLabel(row.job)} · ${row.job.count} 份`} {row.job.references.length > 0 && <> · {row.job.references.length} 个参考</>}</> : <>{row.assets[0]?.name}</>}</div>
       {row.job?.music&&<MusicRunInfo job={row.job}/>}
-      {!!row.job?.references.length && <div className="batch-references">{row.job.references.map(id => { const a = assets.find(a => a.id === id); return a && <button key={id} title={a.name} onClick={() => useStudio.setState({ selectedAsset: id })}>{a.mime.startsWith('image/')?<img src={a.url} alt={a.name}/>:<span>{a.mime.startsWith('audio/')?'音频':'视频'}</span>}</button> })}</div>}
-      {row.job?.kind === 'text' && row.job.status !== 'draft' ? <TextOutput job={displayText(row.job)}/> : row.assets.length > 0 ? <div className={'batch-results count-' + row.assets.length}>{row.assets.filter(a => !favorites || a.favorite).map(a => <div className="batch-result" key={a.id} draggable onDragStart={e => e.dataTransfer.setData('application/studio-asset', a.id)}>
-        <button className="result-image" aria-label={'预览 ' + a.name} onClick={() => useStudio.setState(a.mime.startsWith('image/')?{previewAsset:a.id}:{selectedAsset:a.id})}>{a.mime.startsWith('audio/') ? <audio src={a.url} controls onClick={e=>e.stopPropagation()}/> : a.mime.startsWith('video/') ? <video src={a.url} muted preload="metadata"/> : <img src={a.url} alt={a.name} loading="lazy"/>}</button>
+      {!!row.job?.references.length && <div className="batch-references">{row.job.references.map(id => { const a = assets.find(a => a.id === id); return a && <button key={id} title={a.name} draggable onDragStart={e=>{e.dataTransfer.clearData();e.dataTransfer.setData('application/studio-asset',a.id)}} onClick={() => useStudio.setState({ selectedAsset: id })}>{a.mime.startsWith('image/')?<img draggable={false} src={a.url} alt={a.name}/>:<span>{a.mime.startsWith('audio/')?'音频':'视频'}</span>}</button> })}</div>}
+      {row.job?.kind === 'text' && row.job.status !== 'draft' ? <TextOutput job={displayText(row.job)}/> : row.assets.length > 0 ? <div className={'batch-results count-' + row.assets.length}>{row.assets.filter(a => !favorites || a.favorite).map(a => <div className="batch-result" key={a.id} draggable onDragStart={e => {e.dataTransfer.clearData();e.dataTransfer.setData('application/studio-asset', a.id);e.dataTransfer.effectAllowed='copy'}}>
+        <button className="result-image" aria-label={'预览 ' + a.name} onClick={() => useStudio.setState(a.mime.startsWith('image/')?{previewAsset:a.id}:{selectedAsset:a.id})}>{a.mime.startsWith('audio/') ? <audio src={a.url} controls onClick={e=>e.stopPropagation()}/> : a.mime.startsWith('video/') ? <video src={a.url} muted preload="metadata"/> : <img draggable={false} src={a.url} alt={a.name} loading="lazy"/>}</button>
         <div className="result-tools">{!a.mime.startsWith('audio/')&&<button title="用作参考" aria-label={'参考 ' + a.name} onClick={() => reference(a)}><ImagePlus size={16}/></button>}<button title="送入画布" aria-label={'送入画布 ' + a.name} onClick={() => s.addNode('asset', a.id)}><Network size={16}/></button><button title="收藏" aria-label={'收藏 ' + a.name} className={a.favorite ? 'favorited' : ''} onClick={() => s.favorite(a).catch(e => s.notify(e.message))}><Star size={16} fill={a.favorite ? 'currentColor' : 'none'}/></button></div>
       </div>)}</div> : <div className={'batch-pending ' + row.job?.status}><Clock3 size={21}/><span>{row.job?.error || (row.job?.status === 'draft' ? '任务已保存，等待连接生成服务' : status[row.job!.status])}</span></div>}
-      <footer>{row.assets.filter(a=>a.mime.startsWith('audio/')).map(a=><button key={a.id} onClick={()=>useStudio.setState({selectedAsset:a.id})}><Pencil size={14}/>编辑音频</button>)}<button onClick={() => edit(row)}><Pencil size={14}/>重新编辑</button><button onClick={async () => { try { await navigator.clipboard.writeText(row.prompt); s.notify('已复制提示词') } catch { s.notify('请在重新编辑后选择文字复制') } }}><Copy size={14}/>复制提示词</button>{row.job && <button onClick={() => useStudio.setState({ tasksOpen: true })}><Clock3 size={14}/>任务详情</button>}</footer>
-    </article>)}{!rows.length && <div className="feed-empty"><span className="feed-empty-symbol">✧</span><h1>{query || filter !== 'all' || favorites ? '暂无匹配记录' : '今天，想创作什么？'}</h1><p>{query || filter !== 'all' || favorites ? '调整筛选条件，或开始一次新的创作。' : '写下画面描述，或添加一张参考图。'}</p><div><button className="button" onClick={onUpload}><ImagePlus size={17}/>上传参考</button><button className="button" onClick={() => s.draft({ kind: 'image' })}><Images size={17}/>图片生成</button><button className="button" onClick={() => s.draft({ kind: 'video' })}><Video size={17}/>视频构思</button></div></div>}</div>
+      <footer>{row.assets.filter(a=>a.mime.startsWith('video/')).map(a=><details key={a.id}><summary>更多</summary><VideoUpscale asset={a}/></details>)}{row.assets.filter(a=>a.mime.startsWith('audio/')).map(a=><button key={a.id} onClick={()=>useStudio.setState({selectedAsset:a.id})}><Pencil size={14}/>编辑音频</button>)}<button onClick={() => edit(row)}><Pencil size={14}/>重新编辑</button><button onClick={async () => { try { await navigator.clipboard.writeText(row.prompt); s.notify('已复制提示词') } catch { s.notify('请在重新编辑后选择文字复制') } }}><Copy size={14}/>复制提示词</button>{row.job && <button onClick={() => useStudio.setState({ tasksOpen: true })}><Clock3 size={14}/>任务详情</button>}{row.job&&<DeleteJob job={row.job}/>}</footer>
+    </article>)}{!rows.length && <div className="feed-empty"><span className="feed-empty-symbol">✧</span><h1>{query || filter !== 'all' || favorites ? '暂无匹配记录' : '今天，想创作什么？'}</h1><p>{query || filter !== 'all' || favorites ? '调整筛选条件，或开始一次新的创作。' : '写下画面描述，或添加一张参考图。'}</p><div><button className="button" onClick={onUpload}><ImagePlus size={17}/>上传参考</button><button className="button" onClick={() => s.draft(switchKind(s.projects.find(p=>p.id===s.currentId)!.draft,'image',s.settings))}><Images size={17}/>图片生成</button><button className="button" onClick={() => s.draft(switchKind(s.projects.find(p=>p.id===s.currentId)!.draft,'video',s.settings))}><Video size={17}/>视频构思</button></div></div>}</div>
   </div><nav className="feed-jumps" aria-label="瀑布流位置">{!edges.top&&<button title="回到最顶" aria-label="回到最顶" onClick={()=>jump(false)}><ArrowUp size={18}/></button>}{!edges.bottom&&<button title="回到最新" aria-label="回到最低" onClick={()=>jump(true)}><ArrowDown size={18}/></button>}</nav></div>
 }

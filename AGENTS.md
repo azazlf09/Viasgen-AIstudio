@@ -65,3 +65,11 @@ Windows 本地 AI 创作桌面工具：同一项目在无限画布与瀑布流�
 - 2026-10-29 本地 Agent：`server/agent-runtime.mjs` 适配 Codex app-server / Claude headless，`agents.mjs` 管理回合，`agent-mcp.mjs` / `agent-tools.mjs` 提供五个画布工具。只读检测不发送推理；会话仅开放创作 MCP，方案需用户放入画布后再生成。不要自动恢复任意 shell、外部 MCP 或导入技能脚本。详情见 `docs/Agent接入方案.md`。
 - VoiceStudio 专用适配在 `server/voice.mjs`，默认本机 3900；检测已安装 TTS 模型与音色，生成 WAV 回存。`AgentSettings` / `VoiceSettings` 为设置入口，`AgentDirector` 为对话与方案入口，`VoiceOptions` 两模式共用。40 项测试、浏览器交互与真实本地语音播放已验证；真实 Agent 模型回合未做付费验收。
 - 2026-11-25 大图预览由 `ImageViewer.tsx` 独立覆盖窗口，画布双击、瀑布流点图进入，支持缩放、拖动和 Esc；浏览器禁止屏幕全屏时保留窗口预览。语音 `speechDuration` 与视频 `duration` 分离，仅 VoiceStudio OmniVoice 系列显示目标时长，1～120 秒；自动模式不传 duration。实际 WAV 时长另存 `audioDurationSeconds`。54 项测试通过，浏览器实测及真实 OmniVoice 6 秒→6.20 秒、3 秒→3.20 秒通过；目标不是精确裁剪承诺。详见 `docs/Agent接入方案.md`。
+
+## 2026-11-27 工作台 0.2
+
+用户已授权实现视频接入，取代此前仅调研限制。视频使用共享 core/runtime/models 的独立 profile 和 8191 端口，不升级现有 Python/Comfy。Pika 与 pi-H3 模板分别在 src/video-workflow.mjs，动态首尾帧和时长在 server/video-workflow.mjs；RelayVSR 独立后处理在 server/video-tools.mjs。完整二采组合未验收不开放，真实测试状态见 docs/本地视频接入.md。用户报告同时运行多个后台与模型下载/合并导致卡顿，后续串行准备、测试，仅按需启动引擎，测试结束关闭自启实例。
+
+正式 H3 生图名称改为“自动扩写”，新增 comfy-h3-raw 原始提示词；H3 多参配置的 expansionNodeId 现在可选。正式迁移备份在 data/workspace-update-backup-*；保留 3 项目、89 素材、90 任务，历史工作流名称同步改名。任务删除为软删除 deletedAt，频道隐藏但原素材和连线引用保留。runtime-log.mjs 只记录白名单任务状态，不记录提示词、密钥或上游错误原文。JobTiming 显示真实已记录起止时间，不能为旧任务编造生成耗时。CHANGELOG.md 记录产品版本；src/RuntimeSettings.tsx 为不占主界面的日志与更新入口。
+
+视频正式配置已备份至 data/video-activation-backup-*，启用 Pika 低显存，pi-H3 两步／四步配置默认关闭。5070 实测 Pika 450.041 秒、Relay 93.864 秒、pi 四步 454.096 秒、pi 两步 382.475 秒，均成功回存；缓存条件不同，不作为严格测速。85 项后端测试、工作台浏览器交互、Edge 视频播放及五份原生 ComfyUI 工作流往返校验通过。测试结束关闭 8191，其他生成引擎保持关闭；首尾帧、768p 和长视频仍未专项实机验收。

@@ -1,3 +1,5 @@
+import {registerVideoTools} from './video-tools.mjs'
+import {registerRuntimeLog} from './runtime-log.mjs'
 import {registerEngines} from './engines.mjs'
 import {registerInstaller} from './installer.mjs'
 import {registerAudioTools} from './audio-tools.mjs'
@@ -56,9 +58,12 @@ export function createApp({ dataDir = path.join(root, 'data'), secretStore, cliR
     next()
   })
   app.use(express.json({ limit: '70mb' }))
+  const runtime=registerRuntimeLog({app,store,dataDir})
+  app.use((req,res,next)=>{res.on('finish',()=>{if(res.statusCode>=400)runtime.record('error','请求失败',{method:req.method,statusCode:res.statusCode})});next()})
   const engines=registerEngines({app,store,dataDir})
   const installer=registerInstaller({app,dataDir,engines})
   registerAudioTools({app,store,dataDir,jobsRunning,controllers})
+  registerVideoTools({app,store,dataDir,jobsRunning,controllers})
   registerAgents({ app, store, dataDir, controllers, jobsRunning, runner: agentRunner, detector: agentDetector })
   app.post('/api/voice/detect', async (req,res) => res.json(await detectVoice(req.body.baseUrl)))
   app.post('/api/comfy/inspect', async (req,res) => res.json(await inspectComfy(req.body.baseUrl, req.body.workflow)))
@@ -70,7 +75,7 @@ export function createApp({ dataDir = path.join(root, 'data'), secretStore, cliR
   })
   const getKey = id => secrets.get(id) || secretStore?.get(id) || ''
   const publicSettings = () => ({ ...store.data.settings, secretStorage: secretStore ? '系统加密' : '仅本次会话', providers: store.data.settings.providers.map(p => ({ ...p, hasKey: Boolean(getKey(p.id)) })) })
-  app.get('/api/health', (_req, res) => res.json({ app: 'local-canvas-studio', version: '0.1.0' }))
+  app.get('/api/health', (_req, res) => res.json({ app: 'local-canvas-studio', version: '0.2.0' }))
   app.get('/api/state', (_req, res) => res.json({ ...store.data, settings: publicSettings(), dataDir }))
   app.post('/api/projects', (req, res) => {
     const p = newProject(clean(req.body.name, 100).trim() || '未命名项目')
@@ -108,7 +113,7 @@ export function createApp({ dataDir = path.join(root, 'data'), secretStore, cliR
   app.put('/api/settings', (req, res) => {
     const s = req.body
     if (!Array.isArray(s.providers) || !Array.isArray(s.tools)) throw fail('设置格式错误')
-    const providers = s.providers.map(p => ({ id: clean(p.id, 80) || uid(), name: clean(p.name, 100), protocol: ['openai-image', 'openai-chat', 'openai-speech', 'voicestudio', 'comfyui', 'http-task', 'custom'].includes(p.protocol) ? p.protocol : 'custom', baseUrl: p.baseUrl ? p.protocol === 'comfyui' ? comfyUrl(p.baseUrl) : p.protocol === 'voicestudio' ? voiceUrl(p.baseUrl) : serviceUrl(p.baseUrl) : '', models: [...new Set((p.models || []).map(m => clean(m, 150).trim()).filter(Boolean))], enabled: p.enabled !== false, vision: p.vision === true, imageEdit: p.protocol === 'comfyui' ? !!(p.comfy?.h3References||p.comfy?.qwenReferences||p.comfy?.bindings?.images?.length) : p.imageEdit === true, ...(p.protocol === 'comfyui' ? {comfy: normalizeComfy(p.comfy)} : {}), ...(p.protocol === 'voicestudio' ? {voices: (Array.isArray(p.voices)?p.voices:[]).slice(0,200).map(v=>({id:clean(v.id,100),name:clean(v.name,100),type:clean(v.type,40)}))} : {}), ...(p.protocol === 'http-task' ? { adapter: validateAdapter(p.adapter, p.baseUrl) } : {}) }))
+    const providers = s.providers.map(p => ({ id: clean(p.id, 80) || uid(), name: clean(p.name, 100), protocol: ['openai-image', 'openai-chat', 'openai-speech', 'voicestudio', 'comfyui', 'http-task', 'custom'].includes(p.protocol) ? p.protocol : 'custom', baseUrl: p.baseUrl ? p.protocol === 'comfyui' ? comfyUrl(p.baseUrl) : p.protocol === 'voicestudio' ? voiceUrl(p.baseUrl) : serviceUrl(p.baseUrl) : '', models: [...new Set((p.models || []).map(m => clean(m, 150).trim()).filter(Boolean))], enabled: p.enabled !== false, vision: p.vision === true, imageEdit: p.protocol === 'comfyui' ? !!(p.comfy?.video||p.comfy?.h3References||p.comfy?.qwenReferences||p.comfy?.bindings?.images?.length) : p.imageEdit === true, ...(p.protocol === 'comfyui' ? {comfy: normalizeComfy(p.comfy)} : {}), ...(p.protocol === 'voicestudio' ? {voices: (Array.isArray(p.voices)?p.voices:[]).slice(0,200).map(v=>({id:clean(v.id,100),name:clean(v.name,100),type:clean(v.type,40)}))} : {}), ...(p.protocol === 'http-task' ? { adapter: validateAdapter(p.adapter, p.baseUrl) } : {}) }))
     const rawSkills = s.skills ?? store.data.settings.skills ?? []
     if (!Array.isArray(rawSkills) || rawSkills.length>100) throw fail('自定义技能最多 100 个')
     const skills = rawSkills.map(normalizeSkill)
@@ -206,6 +211,12 @@ export function createApp({ dataDir = path.join(root, 'data'), secretStore, cliR
     if (!isDraft && provider.protocol === 'comfyui') validateComfyJob(normalizeComfy(provider.comfy), job, inputs)
     store.data.jobs.unshift(job); store.save(); res.json(job)
     if (!isDraft) execute(job, structuredClone(provider), getKey(provider.id))
+  })
+  app.delete('/api/jobs/:id',(req,res)=>{
+    const job=store.data.jobs.find(j=>j.id===req.params.id);if(!job)throw fail('任务不存在',404)
+    if(req.body.confirm!==true)throw fail('请确认删除任务')
+    if(jobsRunning.has(job.id)||['running','queued'].includes(job.status))throw fail('请先等待任务结束或停止接收，再删除',409)
+    job.deletedAt=Date.now();store.save();runtime.record('info','任务从频道删除',{jobId:job.id});res.json({ok:true})
   })
   app.post('/api/jobs/:id/cancel', (req, res) => {
     const job = store.data.jobs.find(j => j.id === req.params.id)

@@ -28,6 +28,7 @@ export function selectModel(draft:Draft, providerId:string, model:string, settin
   if(providerId!==draft.providerId||next.kind!=='image'||settings.providers.find(p=>p.id===providerId)?.protocol!=='comfyui')next.comfyLoras=undefined
   if (!supportsCustomSize(next,settings.providers.find(p=>p.id===providerId))) next.sizeMode='preset'
   if (ratios.length&&!ratios.includes(next.ratio)) next.ratio=ratios[0]
+  if(settings.providers.find(p=>p.id===providerId)?.comfy?.video){next.duration=Math.max(5,Math.min(15,Math.round(next.duration||5)));if(!['480p','768p'].includes(next.resolution||''))next.resolution='480p'}
   if (providerId==='tool:dreamina'&&next.kind==='video') {
     next.count=1;next.duration=Math.max(4,Math.min(15,next.duration||5))
     if(model!=='seedance2.0_vip')next.resolution='720p'
@@ -41,7 +42,7 @@ export function switchKind(draft:Draft,kind:Kind,settings:Settings,saved?:Draft)
 }
 export function referenceLimit(draft:Draft,provider?:Provider) {
   if(draft.kind==='audio')return 0
-  if(provider?.protocol==='comfyui')return provider.comfy?.qwenReferences?10:provider.comfy?.h3References?4:provider.comfy?.bindings.images.length||0
+  if(provider?.protocol==='comfyui')return provider.comfy?.video?2:provider.comfy?.qwenReferences?10:provider.comfy?.h3References?4:provider.comfy?.bindings.images.length||0
   if(provider?.protocol==='openai-chat'&&!provider.vision||provider?.protocol==='openai-image'&&!provider.imageEdit)return 0
   return draft.providerId==='tool:dreamina'&&draft.kind==='video'?2:10
 }

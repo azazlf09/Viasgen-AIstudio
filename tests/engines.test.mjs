@@ -8,7 +8,7 @@ test('引擎配置独立保存，未知引擎、相对路径及停止外部进�
  const dataDir=fs.mkdtempSync(path.join(os.tmpdir(),'studio-engine-')),r=await startServer({port:0,dataDir})
  const call=(route,body,method='POST')=>fetch(r.url+route,{method,headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
  try{
-  const list=await(await fetch(r.url+'/api/engines')).json();assert.equal(list.length,2);assert.ok(list.every(e=>!e.autoStart))
+  const list=await(await fetch(r.url+'/api/engines')).json();assert.equal(list.length,3);assert.equal(list.find(e=>e.id==='video').port,8191);assert.ok(list.every(e=>!e.autoStart))
   assert.equal((await call('/api/engines/no/start',{})).status,500)
   assert.equal((await call('/api/engines/voice',{root:'relative'},'PUT')).status,500)
   assert.equal((await call('/api/engines/voice/stop',{})).status,500)

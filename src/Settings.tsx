@@ -1,3 +1,4 @@
+import RuntimeSettings from './RuntimeSettings'
 import EngineSettings from './EngineSettings'
 import InstallSettings from './InstallSettings'
 import AdapterEditor, { defaultAdapter } from './AdapterEditor'
@@ -49,11 +50,12 @@ export default function Settings() {
   return <div className="modal-backdrop" onMouseDown={e => { if (e.target === e.currentTarget) close() }}>
     <section className="settings-dialog" role="dialog" aria-modal="true" aria-label="工作台设置">
       <aside className="settings-nav"><div className="settings-heading"><span className="brand-mark small">◈</span><b>工作台设置</b></div><span className="eyebrow">连接你的创作工具</span>
-        {[['install', HardDrive, '依赖与安装'], ['engines', Server, '后台引擎'], ['models', Server, '模型 API'], ['agent', Terminal, '本地 Agent'], ['voice', Plug, '本地音频'], ['tools', Terminal, 'CLI 与工具'], ['comfy', Plug, '本地工作流'], ['storage', HardDrive, '项目与存储']].map(([key, Icon, label]) => { const I = Icon as typeof Server; return <button key={String(key)} disabled={!!busy} className={tab === key ? 'active' : ''} onClick={() => { setTab(String(key)); setFeedback(null) }}><I size={17}/>{String(label)}<ChevronRight size={14}/></button> })}
+        {[['install', HardDrive, '依赖与安装'], ['engines', Server, '后台引擎'], ['models', Server, '模型 API'], ['agent', Terminal, '本地 Agent'], ['voice', Plug, '本地音频'], ['tools', Terminal, 'CLI 与工具'], ['comfy', Plug, '本地工作流'], ['storage', HardDrive, '项目与存储'], ['runtime', Terminal, '日志与更新']].map(([key, Icon, label]) => { const I = Icon as typeof Server; return <button key={String(key)} disabled={!!busy} className={tab === key ? 'active' : ''} onClick={() => { setTab(String(key)); setFeedback(null) }}><I size={17}/>{String(label)}<ChevronRight size={14}/></button> })}
         <div className="settings-nav-note"><span className="status-dot"/>本地工作台<br/><small>项目和素材保存在这台电脑</small></div>
       </aside>
-      <div className="settings-content"><header><div><h2>{tab === 'install' ? '依赖与安装' : tab === 'engines' ? '后台引擎' : tab === 'agent' ? '本地 Agent' : tab === 'voice' ? '本地音频' : tab === 'models' ? '模型 API' : tab === 'tools' ? 'CLI 与工具' : tab === 'comfy' ? '本地工作流' : '项目与存储'}</h2><p>{tab === 'install' ? '检测现有环境，按需要安装后台和模型。' : tab === 'engines' ? '按需开启本地图片、音乐与语音服务。' : tab === 'agent' ? '检测并连接本机的 Codex 或 Claude Code。' : tab === 'voice' ? '连接 VoiceStudio，复用本地语音模型。' : tab === 'models' ? '接入你自己的模型，在两种创作模式中共用。' : tab === 'tools' ? '连接本机工具，让创作入口保持统一。' : tab === 'comfy' ? '连接 ComfyUI，复用本地图片与音乐工作流。' : '创作过程随项目保存，素材原文件独立存放。'}</p></div><button className="icon-button" aria-label="关闭设置" onClick={close}><X size={20}/></button></header>
+      <div className="settings-content"><header><div><h2>{tab === 'runtime' ? '日志与更新' : tab === 'install' ? '依赖与安装' : tab === 'engines' ? '后台引擎' : tab === 'agent' ? '本地 Agent' : tab === 'voice' ? '本地音频' : tab === 'models' ? '模型 API' : tab === 'tools' ? 'CLI 与工具' : tab === 'comfy' ? '本地工作流' : '项目与存储'}</h2><p>{tab === 'runtime' ? '查看任务运行记录、导出诊断日志和版本说明。' : tab === 'install' ? '检测现有环境，按需要安装后台和模型。' : tab === 'engines' ? '按需开启本地图片、视频、音乐与语音服务。' : tab === 'agent' ? '检测并连接本机的 Codex 或 Claude Code。' : tab === 'voice' ? '连接 VoiceStudio，复用本地语音模型。' : tab === 'models' ? '接入你自己的模型，在两种创作模式中共用。' : tab === 'tools' ? '连接本机工具，让创作入口保持统一。' : tab === 'comfy' ? '连接 ComfyUI，复用本地图片、视频与音乐工作流。' : '创作过程随项目保存，素材原文件独立存放。'}</p></div><button className="icon-button" aria-label="关闭设置" onClick={close}><X size={20}/></button></header>
       <div className="settings-body">
+      {tab === 'runtime' && <RuntimeSettings/>}
       {tab === 'install' && <InstallSettings navigate={setTab}/>}
       {tab === 'engines' && <EngineSettings/>}
       {tab === 'agent' && <AgentSettings value={settings.agent} change={agent=>setSettings(s=>({...s,agent}))} onBusy={value=>setBusy(value?'agent':'')}/>}
@@ -78,7 +80,7 @@ export default function Settings() {
       {tab === 'comfy' && <ComfySettings providers={settings.providers} baseUrl={settings.comfyUrl} change={(providers,comfyUrl)=>setSettings(s=>({...s,providers,comfyUrl}))} onBusy={value=>setBusy(value?'comfy':'')}/>}
       {tab === 'storage' && <div className="storage-panel"><HardDrive size={32}/><h3>你的创作，留在本地</h3><label>当前数据目录<input readOnly value={dataDir}/></label><p>项目保存在 studio.json，图片与视频独立存放在 assets 文件夹。备份时复制整个数据目录即可。</p><div className="notice">{settings.secretStorage === '系统加密' ? '桌面端 API Key 使用 Windows 系统加密保存，不写入项目文件。' : '浏览器预览中的 API Key 仅在当前服务进程内保存，重启后需要重新填写。桌面版支持系统加密保存。'}</div><div className="storage-stat"><span>{useStudio.getState().projects.length}<small>本地项目</small></span><span>{useStudio.getState().assets.length}<small>素材文件</small></span><span>自动<small>项目保存</small></span></div></div>}
       </div>{feedback && <div role="status" className={'settings-feedback ' + (feedback.ok ? 'success' : 'error')}>{feedback.text}</div>}
-      <footer>{['install','engines'].includes(tab)?<><span>安装与后台操作独立保存</span><button className="button" onClick={close}>完成</button></>:<><span>更改在保存后生效</span><button className="button ghost" onClick={close}>取消</button><button className="button primary" onClick={save} disabled={!!busy}>{busy === 'save' && <Loader2 size={15} className="spin"/>}保存设置</button></>}</footer></div>
+      <footer>{['install','engines','runtime'].includes(tab)?<><span>{tab==='runtime'?'日志操作立即生效':'安装与后台操作独立保存'}</span><button className="button" onClick={close}>完成</button></>:<><span>更改在保存后生效</span><button className="button ghost" onClick={close}>取消</button><button className="button primary" onClick={save} disabled={!!busy}>{busy === 'save' && <Loader2 size={15} className="spin"/>}保存设置</button></>}</footer></div>
     </section>
   </div>
 }

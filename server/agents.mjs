@@ -33,7 +33,7 @@ export function registerAgents({ app, store, dataDir, controllers, jobsRunning, 
       canvas = { nodes: raw.nodes, edges: raw.edges, assets: store.data.assets.filter(a => a.projectId === project.id).map(({id,name,mime}) => ({id,name,mime})) }
     }
     const purpose = 'agent:' + String(req.body.conversation || 'main').slice(0,80)
-    const history = store.data.jobs.filter(j => j.projectId === project.id && j.purpose === purpose && j.status === 'succeeded').slice(0,10).reverse().flatMap(j => [{role:'user',content:j.prompt},{role:'assistant',content:(j.outputText || '').slice(0,20000)}])
+    const history = store.data.jobs.filter(j => j.projectId === project.id && j.purpose === purpose && !j.deletedAt && j.status === 'succeeded').slice(0,10).reverse().flatMap(j => [{role:'user',content:j.prompt},{role:'assistant',content:(j.outputText || '').slice(0,20000)}])
     const job = { id: uid(), projectId: project.id, kind: 'text', providerId: 'agent:' + config.engine, model: config.model || '本地默认模型', prompt, systemPrompt: String(req.body.systemPrompt || '').slice(0,20000), history, purpose, ratio: '1:1', count: 1, references: [], status: 'queued', createdAt: Date.now(), outputIds: [], outputText: '', agentEngine: config.engine, agentProposals: [], agentActivity: '正在启动本地 Agent' }
     const controller = new AbortController(), signal = AbortSignal.any([controller.signal, AbortSignal.timeout(600000)])
     const token = randomBytes(32).toString('hex')

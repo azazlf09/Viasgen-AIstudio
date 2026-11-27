@@ -25,6 +25,8 @@ export class Store {
     this.save()
   }
   save() {
+    for(const j of this.data.jobs){if(j.status==='running'&&!j.startedAt)j.startedAt=Date.now()}
+    this.onSave?.()
     fs.writeFileSync(this.file + '.tmp', JSON.stringify(this.data, null, 2))
     fs.renameSync(this.file + '.tmp', this.file)
   }
