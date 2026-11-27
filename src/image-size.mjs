@@ -3,6 +3,7 @@ export function supportsCustomSize(draft, provider) {
 }
 export function sizeStep(provider) {
   const c=provider?.comfy
+  if(c?.qwenReferences)return 32
   return ['width','height'].some(k=>['MiniMaxH3ImageConditioning','PH3ImageConditioning'].includes(c?.workflow?.[c?.bindings?.[k]?.nodeId]?.class_type)) ? 32 : 1
 }
 export function customSizeError(draft, provider) {

@@ -1,5 +1,7 @@
 # Viasgen-AI Studio（原创作间）
 
+2026-11-27 用户恢复 Qwen-Image-2.1 接入，另要求调研的是 **H3 视频**加速（Pika Flex、pi-H3）、RelayVSR、低显存与一采二采，不能混作 H3-Image。Qwen 独立模板在 src/qwen-workflow.mjs，动态 0～10 参考在 server/qwen-references.mjs；图 1 居中裁切到输出尺寸，其余参考保持比例，宽高按 32 对齐。描述原样传入，LoRA 默认空，CPU KV cache；安装清单固定官方三份 INT8/VAE 文件及 SHA。Qwen Research License 仅非商业研究／评估，商用需另获许可。视频本轮仅调研，不自动安装实验插件或替换生产环境。见 docs/Qwen-Image-2.1接入.md 与 docs/H3视频加速与高清方案调研.md。
+
 2026-11-27 用户授权上传私有仓库 `azazlf09/Viasgen-AIstudio`，显示名 `Viasgen-AI Studio`，不搬动项目或 data。Electron userData 固定保留旧 local-canvas-studio，避免改名丢失教程状态。源码公开发布仍需用户另行明确授权。
 
 2026-11-27 首次安装：`Setup.cmd` / `scripts/setup.ps1` 安装独立 Node 24 和前端依赖；`Launch.vbs` 缺依赖时转入安装。`InstallSettings.tsx` / `server/installer.mjs` / `install-recipes.mjs` / `install-download.mjs` 提供只读检测、安装计划、独立后台、四组模型清单、校验断点、取消重试、下载源；记录在 data/installation.json。VoiceStudio 模型沿用其官方后台管理 API。安装和运行分开，不自动覆写正式 providers 或旧环境；受管环境 marker 完成后才能启动。具体源范围与边界见 docs/首次安装与下载源.md。

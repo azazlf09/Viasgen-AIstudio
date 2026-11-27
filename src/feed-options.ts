@@ -41,7 +41,7 @@ export function switchKind(draft:Draft,kind:Kind,settings:Settings,saved?:Draft)
 }
 export function referenceLimit(draft:Draft,provider?:Provider) {
   if(draft.kind==='audio')return 0
-  if(provider?.protocol==='comfyui')return provider.comfy?.h3References?4:provider.comfy?.bindings.images.length||0
+  if(provider?.protocol==='comfyui')return provider.comfy?.qwenReferences?10:provider.comfy?.h3References?4:provider.comfy?.bindings.images.length||0
   if(provider?.protocol==='openai-chat'&&!provider.vision||provider?.protocol==='openai-image'&&!provider.imageEdit)return 0
   return draft.providerId==='tool:dreamina'&&draft.kind==='video'?2:10
 }

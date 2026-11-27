@@ -1,4 +1,5 @@
 import {normalizeH3References,applyH3References} from './h3-references.mjs'
+import {normalizeQwenReferences,applyQwenReferences} from './qwen-references.mjs'
 import {normalizeMusicWorkflow,applyMusicWorkflow} from './music-workflow.mjs'
 import {musicError,normalizeMusic} from '../src/music.mjs'
 import {customSizeError} from '../src/image-size.mjs'
@@ -54,14 +55,16 @@ export function normalizeComfy(value) {
   const loraNodeId = value.loraNodeId ? String(value.loraNodeId) : undefined
   if (loraNodeId && (workflow[loraNodeId]?.class_type !== powerLoraClass || !reachable.has(loraNodeId) || !Array.isArray(workflow[loraNodeId].inputs.model))) throw fail('LoRA 入口必须为已连接模型且参与输出的 Power Lora Loader (rgthree) 节点')
   const h3References=normalizeH3References(value.h3References,workflow,reachable)
-  if(h3References&&bindings.images.length)throw fail('自动多参与固定参考图映射不能同时启用')
+  const qwenReferences=normalizeQwenReferences(value.qwenReferences,workflow,reachable,bindings)
+  if((h3References||qwenReferences)&&bindings.images.length)throw fail('自动多参与固定参考图映射不能同时启用')
+  if(h3References&&qwenReferences)throw fail('H3 图像与 Qwen 多参不能同时启用')
   if(value.kind!==undefined&&!['image','audio'].includes(value.kind))throw fail('ComfyUI 工作流类型无效')
   const kind=value.kind||'image'
-  if(kind==='audio'&&(h3References||loraNodeId||bindings.images.length||bindings.width))throw fail('音乐工作流不能使用图片、尺寸或图片 LoRA 映射')
+  if(kind==='audio'&&(h3References||qwenReferences||loraNodeId||bindings.images.length||bindings.width))throw fail('音乐工作流不能使用图片、尺寸或图片 LoRA 映射')
   if(kind!=='audio'&&value.music)throw fail('音乐节点只能用于音频工作流')
   const music=kind==='audio'?normalizeMusicWorkflow(value.music,workflow,reachable,bindings):undefined
   if(kind==='audio'&&outputNodes.some(id=>!['SaveAudio','SaveAudioAdvanced','SaveAudioMP3','SaveAudioOpus'].includes(workflow[id].class_type)))throw fail('音乐结果必须选择音频保存节点')
-  const result = {workflow, bindings, outputNodes, pixels, ...(music?{kind,music}:{}), ...(h3References?{h3References}:{}), ...(loraNodeId ? {loraNodeId} : {})}
+  const result = {workflow, bindings, outputNodes, pixels, ...(music?{kind,music}:{}), ...(h3References?{h3References}:{}), ...(qwenReferences?{qwenReferences}:{}), ...(loraNodeId ? {loraNodeId} : {})}
   if (loraNodeId) { const error=loraError(workflowLoras(result),{protocol:'comfyui',comfy:result}); if(error)throw fail(error) }
   return result
 }
@@ -107,7 +110,8 @@ export function validateComfyJob(config, job, inputs = []) {
   if(sizeError)throw fail(sizeError)
   if (job.maskAssetId) throw fail('此 ComfyUI 适配尚未映射遮罩输入')
   if(config.h3References&&(inputs.length>4||inputs.some(a=>!a.mime?.startsWith('image/'))))throw fail('H3 多参支持 0～4 张图片')
-  if (!config.h3References && inputs.length !== config.bindings.images.length) throw fail(`此工作流需要 ${config.bindings.images.length} 张参考图，当前为 ${inputs.length} 张`)
+  if(config.qwenReferences&&(inputs.length>10||inputs.some(a=>!a.mime?.startsWith('image/'))))throw fail('Qwen 2.1 多参支持 0～10 张图片')
+  if (!config.h3References && !config.qwenReferences && inputs.length !== config.bindings.images.length) throw fail(`此工作流需要 ${config.bindings.images.length} 张参考图，当前为 ${inputs.length} 张`)
   if (job.kind==='image' && !config.bindings.width && job.ratio !== '1:1') throw fail('工作流未映射宽高，请先在本地工作流设置中配置；1:1 选项此时表示沿用原始尺寸')
 }
 export async function generateComfy({job, provider, inputs, signal, save, pollMs = 1000, prepareGraph}) {
@@ -149,6 +153,7 @@ export async function generateComfy({job, provider, inputs, signal, save, pollMs
     }
     b.images.forEach((binding,n)=>put(binding,uploaded[n]))
     applyH3References(graph,config,uploaded,job.prompt)
+    applyQwenReferences(graph,config,uploaded)
     applyMusicWorkflow(graph,config,job,seed)
     if(prepareGraph)await prepareGraph(graph,seed)
     const queued = await json(base,'/prompt',signal,{prompt:graph,client_id:randomUUID()})
