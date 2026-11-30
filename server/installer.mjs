@@ -6,6 +6,8 @@ import {promisify} from 'node:util'
 import {randomUUID} from 'node:crypto'
 import {catalog,installEngine,managedDirectory} from './install-recipes.mjs'
 import {downloadVerified,sourceUrl} from './install-download.mjs'
+import {plugins,pluginState,pluginTarget,installPlugin} from './install-plugins.mjs'
+import {registerWorkflowLibrary} from './workflow-library.mjs'
 const exec=promisify(execFile),GiB=1024**3
 const fail=message=>Object.assign(Error(message),{status:400})
 const size=file=>{try{return fs.statSync(file).size}catch{return 0}}
@@ -14,6 +16,7 @@ export function modelState(model,root){return model.files.map(f=>({...f,target:p
 async function version(exe,args){try{const r=await exec(exe,args,{windowsHide:true,timeout:10000,maxBuffer:1024*1024});return r.stdout.trim().split('\n').slice(0,3).join('\n')}catch{return ''}}
 async function voiceCall(route,method='GET',body){const r=await fetch('http://127.0.0.1:3900'+route,{method,headers:{'Content-Type':'application/json'},...(body?{body:JSON.stringify(body)}:{}),signal:AbortSignal.timeout(20000),redirect:'error'});const data=await r.json();if(!r.ok)throw fail(typeof data.detail==='string'?data.detail:`VoiceStudio 请求失败 (${r.status})`);return data}
 export function registerInstaller({app,dataDir,engines}) {
+  registerWorkflowLibrary(app)
   const file=path.join(dataDir,'installation.json')
   const state=fs.existsSync(file)?JSON.parse(fs.readFileSync(file,'utf8')):{source:'official',root:path.join(os.homedir(),'Viasgen-AI-engines'),jobs:[]}
   state.jobs??=[]
@@ -34,10 +37,12 @@ export function registerInstaller({app,dataDir,engines}) {
         job.resultRoot=await installEngine(job.item,job.options,{signal,log,onProgress})
         if(job.item==='ffmpeg'){state.ffmpegRoot=job.resultRoot;applyFFmpeg()}
         log(job.item==='ffmpeg'?'音频工具已启用':'安装完成。点击“用于后台”后，可在后台引擎页开启。')
+      } else if(job.kind==='plugin') {
+        job.resultRoot=await installPlugin(job.item,{root:job.engineRoot,source:job.options.source},{signal,log,onProgress,assertOffline:async()=>{const states=await Promise.all(['comfy','video'].map(engines.status));if(states.some(s=>s.online||s.owned))throw fail('请先在后台引擎关闭 ComfyUI（包括旧视频后台），完成当前任务后再安装插件')}})
       } else {
         const model=catalog.models.find(m=>m.id===job.item)
         for(const item of model.files){log(`下载 / 校验 ${item.path}`);await downloadVerified({...item,url:sourceUrl(item.url,job.options.source)},path.join(job.modelRoot,item.path),{signal,onProgress});log('SHA-256 已通过')}
-        log('模型文件就绪。到本地工作流导入对应 API JSON，再检测节点与模型。')
+        log('模型文件就绪。启动后台后，到本地工作流的内置工作流库检测并添加方案。')
       }
       job.state='succeeded'
     } catch(e){job.state=signal.aborted?'cancelled':'failed';job.error=e.message+(job.options.source==='china'&&/registry|resolve|resolution|unsatisfiable|not found/i.test(e.message)?'；国内源可能尚未同步，请切换官方源重试，已有下载会复用。':'')}
@@ -46,7 +51,7 @@ export function registerInstaller({app,dataDir,engines}) {
   async function inspection(){
     const config=engines.getConfig(),modelRoot=path.join(config.comfy.root,'models')
     const [gpu,ffmpeg,ffprobe,engineStates]=await Promise.all([version('nvidia-smi',['--query-gpu=name,memory.total,driver_version','--format=csv,noheader']),version(process.env.STUDIO_FFMPEG||'ffmpeg',['-version']),version(process.env.STUDIO_FFPROBE||'ffprobe',['-version']),Promise.all(['comfy','voice'].map(engines.status))])
-    return {platform:process.platform,arch:process.arch,node:process.versions.node,gpu,ffmpeg:!!ffmpeg,ffprobe:!!ffprobe,engines:engineStates,modelRoot,models:catalog.models.map(m=>{const files=modelState(m,modelRoot);return {id:m.id,name:m.name,note:m.note,page:m.page,bytes:files.reduce((n,f)=>n+f.bytes,0),present:files.filter(f=>f.present).length,count:files.length,missingBytes:files.filter(f=>!f.present).reduce((n,f)=>n+Math.max(0,f.bytes-f.partial),0),files:files.map(f=>({path:f.path,bytes:f.bytes,present:f.present}))}})}
+    return {platform:process.platform,arch:process.arch,node:process.versions.node,gpu,ffmpeg:!!ffmpeg,ffprobe:!!ffprobe,engines:engineStates,modelRoot,plugins:plugins.map(p=>pluginState(p,config.comfy.root)),models:catalog.models.map(m=>{const files=modelState(m,modelRoot);return {id:m.id,name:m.name,note:m.note,page:m.page,bytes:files.reduce((n,f)=>n+f.bytes,0),present:files.filter(f=>f.present).length,count:files.length,missingBytes:files.filter(f=>!f.present).reduce((n,f)=>n+Math.max(0,f.bytes-f.partial),0),files:files.map(f=>({path:f.path,bytes:f.bytes,present:f.present}))}})}
   }
   app.get('/api/install',(_req,res)=>res.json({source:state.source,root:state.root,jobs:state.jobs,firstRun:!state.completed}))
   app.post('/api/install/detect',async(_req,res)=>res.json(await inspection()))
@@ -54,7 +59,11 @@ export function registerInstaller({app,dataDir,engines}) {
   app.post('/api/install/complete',(_req,res)=>{state.completed=true;persist();res.json({ok:true})})
   app.post('/api/install/plan',(req,res)=>{
     const {kind,item}=req.body,options=checkOptions(req.body)
-    if(!['engine','model'].includes(kind))throw fail('安装类型无效')
+    if(!['engine','model','plugin'].includes(kind))throw fail('安装类型无效')
+    if(kind==='plugin'){
+      const plugin=pluginTarget(item,engines.getConfig().comfy.root),free=diskFree(plugin.target),required=GiB+plugin.bytes
+      return res.json({kind,item,target:plugin.target,bytes:plugin.bytes,required,free,enough:free>=required,options,note:'固定版本 '+plugin.revision.slice(0,12)+'；请先关闭 ComfyUI。只补缺失依赖，保留已有包版本。插件安装后需启动后台检测；源码归档走官方 GitHub，Python 依赖遵循所选源。'})
+    }
     if(kind==='engine'&&!['comfy','voice','ffmpeg'].includes(item))throw fail('未知引擎')
     const model=kind==='model'&&catalog.models.find(m=>m.id===item)
     if(kind==='model'&&!model)throw fail('未知模型')
@@ -72,8 +81,9 @@ export function registerInstaller({app,dataDir,engines}) {
     const model=catalog.models.find(m=>m.id===item)
     if(kind==='engine'){if(!['comfy','voice','ffmpeg'].includes(item))throw fail('未知引擎');managedDirectory(options.root,item);if(diskFree(options.root)<(item==='ffmpeg'?.5:18)*GiB)throw fail('安装磁盘空间不足')}
     else if(kind==='model'&&model){const root=engines.getConfig().comfy.root;if(!fs.existsSync(path.join(root,'core/main.py')))throw fail('请先配置有效的 ComfyUI 目录');const needed=modelState(model,path.join(root,'models')).filter(f=>!f.present).reduce((n,f)=>n+Math.max(0,f.bytes-f.partial),0);if(Math.min(...model.files.map(f=>diskFree(path.join(root,'models',f.path))))<needed+GiB)throw fail('模型磁盘空间不足')}
+    else if(kind==='plugin'){const p=pluginTarget(item,engines.getConfig().comfy.root);if(diskFree(p.target)<GiB+p.bytes)throw fail('插件磁盘空间不足')}
     else throw fail('未知安装项目')
-    const job={id:randomUUID(),kind,item,options,modelRoot:kind==='model'?path.join(engines.getConfig().comfy.root,'models'):undefined,state:'running',log:'',bytes:0,total:0,createdAt:Date.now()}
+    const job={id:randomUUID(),kind,item,options,engineRoot:kind==='plugin'?engines.getConfig().comfy.root:undefined,modelRoot:kind==='model'?path.join(engines.getConfig().comfy.root,'models'):undefined,state:'running',log:'',bytes:0,total:0,createdAt:Date.now()}
     state.source=options.source;state.root=options.root;state.jobs.unshift(job);state.jobs=state.jobs.slice(0,30);persist();void runJob(job);res.json(job)
   })
   app.post('/api/install/jobs/:id/cancel',(req,res)=>{if(active?.id!==req.params.id)throw fail('任务已经结束');active.state='cancelling';controller.abort();persist();res.json({ok:true})})

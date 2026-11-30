@@ -79,3 +79,9 @@ Windows 本地 AI 创作桌面工具：同一项目在无限画布与瀑布流�
 用户要求整合后台并开放视频方案，现统一到 8189；此前 8191 分离方案及 pi 默认停用已被本段取代。comfy 使用 profiles/studio，用户目录仍沿用 h3/user；prepareUnified 通过 junction 只引用指定 rgthree、视频版 KJNodes、piFlow，避免新旧 KJNodes 双载，不更新原插件。旧 video 引擎仅在运行时显示，禁止随应用自动启动；VoiceStudio 保持独立。
 
 四套视频 provider 已启用且指向 8189：Pika 低显存／标准、pi 四步／两步。videoPostprocess=relay2 是用户主动勾选的任务参数，成功保存原片后另建高清任务；parentJobId、postprocessJobIds 保留关联，高清失败不覆盖原片成功状态，不自动恢复中断的编排。统一后台已依次实测图像、ACE 音乐、Pika 标准及自动 Relay，结束后关闭；87 后端测试通过。正式迁移 data/unified-backup-* 保留 3 项目、91 素材、93 任务。二采、全流程、Ref2VA、基础对照仍未开放，不把菜单说明当成已接入。
+
+## 2026-11-30 安装与工作流库
+
+用户授权整合工作流与插件。`src/builtin-workflows.mjs` 提供十套干净模板；`server/workflow-library.mjs` / `WorkflowLibrary.tsx` 检测后只加入设置草稿，不直接写 providers、不覆盖同 ID。实验二采、Ref2VA、基础对照只检测/导出；Relay 仍走既有后处理。`install-plugins.mjs` / `plugin-catalog.json` 固定四个插件版本与 SHA，保留已有目录，仅补缺失包并锁住已安装 Python 版本；安装时要求后台离线。统一 whitelist 新增 latent upscaler，新用户默认 8189。新增 latent3d/ref2va 模型包。
+
+在新装 CPU 隔离环境完成三插件安装与实际节点加载，十套内置模板模型/映射检查通过；现有 CUDA 环境实际跑通新 H3 原始和自动扩写模板。测试后台已关闭，未改正式 data、模型或 Python 环境。详情见 docs/内置工作流与插件安装.md；不得将此写成全新 Windows/CUDA 全模型已验收。

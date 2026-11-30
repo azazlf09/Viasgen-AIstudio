@@ -239,6 +239,62 @@
           "bytes": 2192176240
         }
       ]
+    },
+    {
+      "id": "latent3d",
+      "name": "H3 Latent 3D · 实验二采",
+      "note": "约 659 MiB；需要 H3 Latent Upscaler 插件。用于工作流库中的二采实验图，不包含生成底模。",
+      "repo": "LBH-123-AI/Minimax_h3_latent_Upscaler",
+      "revision": "85a0187096046badc0a71ab6bd6be182ab06c0f4",
+      "page": "https://huggingface.co/LBH-123-AI/Minimax_h3_latent_Upscaler",
+      "files": [
+        {
+          "path": "latent_upscale_models/minimax_h3_latent_upscaler_3d_fp16.safetensors",
+          "url": "https://huggingface.co/LBH-123-AI/Minimax_h3_latent_Upscaler/resolve/85a0187096046badc0a71ab6bd6be182ab06c0f4/minimax_h3_latent_upscaler_3d_conv_v1/minimax_h3_latent_upscaler_3d_conv_v1_fp16.safetensors",
+          "sha256": "043e5a48e161610ef6c3ea974645220354d06fa618abca15f76d084812eb55c2",
+          "bytes": 690592672
+        }
+      ]
+    },
+    {
+      "id": "ref2va",
+      "name": "H3 Ref2VA＋Pika · 实验参考视频",
+      "note": "使用 Ref2VA 专用底模与 LoRA；复用已有视频 VAE 和文本编码器。仅用于 ComfyUI 实验，尚未接入工作台创作栏。",
+      "repo": "Comfy-Org/MiniMax-H3",
+      "revision": "4b53a35191437de05370da548e59aeabe2a5a09a",
+      "page": "https://huggingface.co/Comfy-Org/MiniMax-H3",
+      "files": [
+        {
+          "path": "vae/minimax_h3_video_vae_int8_convrot.safetensors",
+          "url": "https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/4b53a35191437de05370da548e59aeabe2a5a09a/vae/minimax_h3_video_vae_int8_convrot.safetensors",
+          "sha256": "52a2c8c73583c86e4f41cdcce3a6ad0ea562987bc0bf3d60a0cef5f5c8e60c0e",
+          "bytes": 2811065184
+        },
+        {
+          "path": "vae/minimax_h3_audio_vae_fp32.safetensors",
+          "url": "https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/4b53a35191437de05370da548e59aeabe2a5a09a/vae/minimax_h3_audio_vae_fp32.safetensors",
+          "sha256": "8e505d95dd1561d47abd43d4238fd40d9bb1ae9e147ed0a4cba778d76ae4db48",
+          "bytes": 605254808
+        },
+        {
+          "path": "text_encoders/qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors",
+          "url": "https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/4b53a35191437de05370da548e59aeabe2a5a09a/text_encoders/qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors",
+          "sha256": "35a88d51044231fe332301d7a62aa81e3f2cba62febeb446e2c1e3e0ef76f2c6",
+          "bytes": 15687142551
+        },
+        {
+          "path": "diffusion_models/minimax_h3_ref2va_pruned_int8_convrot.safetensors",
+          "url": "https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/4b53a35191437de05370da548e59aeabe2a5a09a/diffusion_models/minimax_h3_ref2va_pruned_int8_convrot.safetensors",
+          "sha256": "9255f52b6677845ad238f20dfaafa94727053694127ab7f255c048f0f9365779",
+          "bytes": 20970379616
+        },
+        {
+          "path": "loras/pika_h3_flex_ref2va_v1_bf16.safetensors",
+          "url": "https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/4b53a35191437de05370da548e59aeabe2a5a09a/loras/pika_h3_flex_ref2va_v1_bf16.safetensors",
+          "sha256": "de3745ceb7d8d5c20898dd8fa3a05f1c0b00089ccd55297b2a8bab95c766b0e0",
+          "bytes": 1956172304
+        }
+      ]
     }
   ]
 }

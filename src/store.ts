@@ -40,7 +40,7 @@ window.addEventListener('beforeunload', () => {
 })
 
 export const useStudio = create<Studio>((set, get) => ({
-  projects: [], assets: [], jobs: [], settings: { providers: [], tools: [], comfyUrl: 'http://127.0.0.1:8188' }, dataDir: '', currentId: '', ready: false, error: '', toast: '', saveState: '已保存到本地', previewAsset:'', settingsOpen: false, selectedAsset: '', selectedNode: '', tasksOpen: false,
+  projects: [], assets: [], jobs: [], settings: { providers: [], tools: [], comfyUrl: 'http://127.0.0.1:8189' }, dataDir: '', currentId: '', ready: false, error: '', toast: '', saveState: '已保存到本地', previewAsset:'', settingsOpen: false, selectedAsset: '', selectedNode: '', tasksOpen: false,
   async load() {
     try { const data = await request<Snapshot>('GET', '/api/state'); const last = localStorage.getItem('studio-project'); set({ ...data, currentId: data.projects.some(p => p.id === last) ? last! : data.projects[0]?.id || '', ready: true }) }
     catch (e) { set({ error: (e as Error).message, ready: true }) }

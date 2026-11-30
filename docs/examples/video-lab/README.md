@@ -16,9 +16,9 @@
 
 1. 使用支持这些节点的 ComfyUI 导入 API JSON，按节点文件名准备自己的模型；不要直接把 JSON 当成包含 `bindings` 的工作台服务配置。
 2. 低显存路线需要 `ComfyUI-KJNodes` 的 `MiniMaxLowVRAMAttention`。本轮版本为 `1762f9af14bb97e9e6441ac5d030c47553d446d3`。
-3. 二采还需要 `Comfyui_Minimax_h3_latent_Upscaler` 的 `MinimaxH3LatentUpscaler3D` 和 `minimax_h3_latent_upscaler_3d_fp16.safetensors`。本轮复用本地插件副本，尚未纳入安装器版本锁定；不要无检查地升级现有环境。
+3. 二采还需要 `Comfyui_Minimax_h3_latent_Upscaler` 的 `MinimaxH3LatentUpscaler3D` 和 `minimax_h3_latent_upscaler_3d_fp16.safetensors`。安装中心现可按需安装固定插件及 latent 3D 模型；已有插件不覆盖。固定归档的 3D 节点源码与实测副本一致（忽略换行差异）。
 4. `ref-two` 必须使用 **Ref2VA 基础模型和对应 Ref2VA Pika 适配器**。给两个 LoadImage 节点上传图片；同目录的两份 SVG 是本轮程序绘制的参考设计，先导出 PNG，再分别选择为 `ref-blue-cup.png`、`ref-red-robot.png`，或直接改成自己的图片。顺序与提示词中的 Picture 1 / Picture 2 对应。
 5. `relay` 的 LoadVideo 默认选择 `two-pass-source.mp4`，请替换为自己的输入视频。完整组合是先运行 `pika-two-low`，再把结果上传给 `relay`；原片保留。
 6. 输出前缀为 `Lab/…`，默认静物种子 321、124 帧。确认参数及队列后自行生成。
 
-七份图的节点与输入均经过真实 ComfyUI 页面导入、导出往返校验。只验证了报告中的短片参数；未测试长视频、更多参考、参考音视频及所有显卡。工作台现有“检测并添加四套视频方案”仍只添加正式四套方案，不会自动注册这些实验图。
+七份图的节点与输入均经过真实 ComfyUI 页面导入、导出往返校验。只验证了报告中的短片参数；未测试长视频、更多参考、参考音视频及所有显卡。工作台内置库现提供这些路线的依赖检测和 API 导出（Pika 单次对应视频标准模板）；实验图不会自动注册为创作栏服务。详见 [安装说明](../../内置工作流与插件安装.md)。

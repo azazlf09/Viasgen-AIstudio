@@ -1,4 +1,5 @@
 import {h3RawWorkflow} from './h3-raw-workflow.mjs'
+import WorkflowLibrary from './WorkflowLibrary'
 import {videoPresets} from './video-presets.mjs'
 import {pikaVideoWorkflow,piVideoWorkflow,detectVideoWorkflow} from './video-workflow.mjs'
 import {qwen21Workflow} from './qwen-workflow.mjs'
@@ -11,7 +12,7 @@ export default function ComfySettings({providers,baseUrl,change,onBusy}:{provide
   const existing=providers.filter(p=>p.protocol==='comfyui')
   const [selected,setSelected]=useState(existing[0]?.id||'')
   const provider=providers.find(p=>p.id===selected)
-  const [url,setUrl]=useState(provider?.baseUrl||baseUrl||'http://127.0.0.1:8188')
+  const [url,setUrl]=useState(provider?.baseUrl||baseUrl||'http://127.0.0.1:8189')
   const [name,setName]=useState(provider?.name||'本地 ComfyUI')
   const empty:ComfyConfig={workflow:{},bindings:{images:[]},outputNodes:[],pixels:1048576}
   const [config,setConfig]=useState<ComfyConfig>(provider?.comfy||empty)
@@ -40,8 +41,9 @@ export default function ComfySettings({providers,baseUrl,change,onBusy}:{provide
     <label>工作流配置<select aria-label="工作流配置" disabled={busy} value={selected} onChange={e=>reset(e.target.value)}><option value="">新增工作流</option>{existing.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
     <label>ComfyUI 地址<input aria-label="ComfyUI 地址" disabled={busy} value={url} onChange={e=>{setUrl(e.target.value);setMessage('')}}/></label>
     <div className="tool-buttons"><button className="button" disabled={busy} onClick={check}>{busy?'正在检查…':'检测连接与工作流'}</button></div>
+    <WorkflowLibrary providers={providers} url={url} change={change} disabled={busy} onBusy={v=>{setBusy(v);onBusy(v)}}/>
     <button className="button" disabled={busy} onClick={addVideoPresets}>检测并添加四套视频方案</button>
-    <details><summary>视频方案与进阶组合</summary><p>基础选择：Pika 标准／节省显存、pi-H3 四步／两步。新增方案会出现在视频模型菜单。pi-H3 为实验方案，步数少不代表首次加载更快。</p><p>生成后自动高清：在视频参数的高级选项中开启；原片与 RelayVSR 2× 结果分别保存，也可在结果更多菜单单独放大。</p><p>暂未就绪：基础 H3 对照、潜空间二采、Pika 二采完整组合、Ref2VA 多模态参考。它们需要不同模型或调度验证，当前不能提交生成；不是将现有方案换个名称即可启用。</p></details>
+    <details><summary>视频方案与进阶组合</summary><p>基础选择：Pika 标准／节省显存、pi-H3 四步／两步。新增方案会出现在视频模型菜单。pi-H3 为实验方案，步数少不代表首次加载更快。</p><p>生成后自动高清：在视频参数的高级选项中开启；原片与 RelayVSR 2× 结果分别保存，也可在结果更多菜单单独放大。</p><p>基础对照、二采、Ref2VA 已有短片实测和可导出实验图，位于上方工作流库的“实验”分类。当前需在 ComfyUI 操作，尚未接入创作栏参数和素材上传。</p></details>
     <div className="tool-buttons"><button className="button" disabled={busy} onClick={()=>{setSelected('');setName('Qwen-Image-2.1 · 本地');update(qwen21Workflow());setMessage('已载入独立 Qwen 2.1 模板，请检测模型文件后添加并保存；缺失权重可在依赖与安装下载。')}}>载入 Qwen-Image-2.1 模板</button></div>
     <button className="button" disabled={busy} onClick={()=>{setSelected('');setUrl('http://127.0.0.1:8189');setName('MiniMax H3 视频 · Pika 六步');update(pikaVideoWorkflow());setMessage('已载入视频模板，请检测模型与节点后添加。')}}>载入 Pika 六步视频模板</button><button className="button" disabled={busy} onClick={()=>{setSelected('');setUrl('http://127.0.0.1:8189');setName('MiniMax H3 视频 · Pika 节省显存');update(pikaVideoWorkflow(true));setMessage('需要 KJ Low VRAM Attention 节点，检测后添加。')}}>载入 Pika 节省显存模板</button>
     <details><summary>实验视频模板</summary>{([4,2] as const).map(steps=><button key={steps} className="button" disabled={busy} onClick={()=>{setSelected('');setUrl('http://127.0.0.1:8189');setName(`MiniMax H3 视频 · pi-H3 ${steps} 步`);update(piVideoWorkflow(steps));setMessage('独立 pi-H3 DWD 适配，不叠加 Pika。需要 piFlow 节点及对应权重；实际效果与显存需本机测试。')}}>载入 pi-H3 {steps} 步模板</button>)}</details>

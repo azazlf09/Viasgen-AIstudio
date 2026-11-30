@@ -90,7 +90,7 @@ export async function inspectComfy(baseUrl, value, parentSignal) {
   if (graph) for (const [id,n] of Object.entries(graph)) {
     const s = schema[n.class_type]
     if (!s) { issues.push(`缺少节点 ${id}：${n.class_type}`); continue }
-    for (const key of ['ckpt_name','unet_name','clip_name','vae_name','lora_name','adapter_name']) {
+    for (const key of ['ckpt_name','unet_name','clip_name','vae_name','lora_name','adapter_name','model_name']) {
       const choices = (s.input?.required?.[key] || s.input?.optional?.[key])?.[0]
       if (typeof n.inputs[key] === 'string' && Array.isArray(choices) && !choices.includes(n.inputs[key])) issues.push(`节点 ${id} 缺少模型：${n.inputs[key]}`)
     }

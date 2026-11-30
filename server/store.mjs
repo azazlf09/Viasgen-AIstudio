@@ -12,7 +12,7 @@ export class Store {
     this.file = path.join(directory, 'studio.json')
     this.data = fs.existsSync(this.file) ? JSON.parse(fs.readFileSync(this.file, 'utf8')) : {
       version: 1, projects: [newProject()], assets: [], jobs: [],
-      settings: { providers: [], tools: [{ id: 'dreamina', name: '即梦 CLI', executable: '', enabled: true }], comfyUrl: 'http://127.0.0.1:8188' }
+      settings: { providers: [], tools: [{ id: 'dreamina', name: '即梦 CLI', executable: '', enabled: true }], comfyUrl: 'http://127.0.0.1:8189' }
     }
     const textDefaults = { systemPrompt: '', temperature: .7, maxTokens: 2048, stream: true }
     for (const p of this.data.projects) {
