@@ -34,6 +34,7 @@ export async function installPlugin(id,{root,source},ctx){
   const cache=path.join(root,'.viasgen-plugins/downloads'),stage=path.join(root,'.viasgen-plugins/staging',id+'-'+randomUUID()),py=path.join(root,'runtime/current/Scripts/python.exe')
   fs.mkdirSync(stage,{recursive:true})
   const env={PYTHONUTF8:'1',PYTHONIOENCODING:'utf-8',UV_DEFAULT_INDEX:source==='china'?'https://pypi.tuna.tsinghua.edu.cn/simple':'https://pypi.org/simple'}
+  const temp=path.join(root,'.viasgen-plugins/tmp');fs.mkdirSync(temp,{recursive:true});Object.assign(env,{TEMP:temp,TMP:temp,UV_CACHE_DIR:path.join(root,'runtime/cache'),PIP_CACHE_DIR:path.join(root,'runtime/pip-cache')})
   const run=(exe,args)=>runCommand(exe,args,{...ctx,cwd:root,env,onChild:unlock.onChild})
   ctx.log('下载固定版本 '+plugin.name+' @ '+plugin.revision.slice(0,12))
   const zip=await downloadVerified({...plugin,url:sourceUrl(plugin.url,source)},path.join(cache,id+'-'+plugin.revision+'.zip'),ctx)

@@ -22,7 +22,7 @@ export type Provider = { id: string; name: string; protocol: 'openai-image' | 'o
 export type Tool = { id: string; name: string; executable: string; enabled: boolean }
 export type Settings = { providers: Provider[]; tools: Tool[]; comfyUrl: string; secretStorage?: string; skills?:Skill[];agent?:AgentConfig }
 export type Snapshot = { projects: Project[]; assets: Asset[]; jobs: Job[]; settings: Settings; dataDir: string }
-declare global { interface Window { api?: { request: (method: string, route: string, body?: unknown) => Promise<any>; desktop: boolean } } }
+declare global { interface Window { api?: { request: (method: string, route: string, body?: unknown) => Promise<any>; chooseDirectory?:(current?:string)=>Promise<string|null>; desktop: boolean } } }
 
 export async function request<T = any>(method: string, route: string, body?: unknown): Promise<T> {
   if (window.api) return window.api.request(method, route, body)

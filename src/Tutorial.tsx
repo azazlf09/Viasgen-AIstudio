@@ -5,7 +5,7 @@ import {request} from './types'
 
 export const tutorialSeenKey='studio-tutorial-seen'
 const chapters=[
-  {name:'快速开始',title:'从一次简单创作开始',intro:'第一次使用，先在瀑布流完成一张图或一段声音。画布和进阶参数可以以后再学。',steps:[
+  {name:'快速开始',title:'首次使用与环境检测',intro:'已自动检测本机依赖。需要本地生成时，先选择后台和模型的存放位置；只用 API 可以跳过安装。',steps:[
     ['建一个项目','点击左侧“新建项目”，为这次创作取个名字。图片、声音和生成记录会放在一起。'],
     ['选择模式和模型','在底部创作栏选择图片或音频，再选一个可用模型。没有模型时，先看下一章“连接模型”。'],
     ['描述想法，点击生成','先用默认参数试一次。结果会出现在当前项目；点击“重新编辑”可以恢复上次参数继续调整。']
@@ -68,8 +68,9 @@ export default function Tutorial({close,settings}:{close:()=>void;settings:()=>v
   return <div className="modal-backdrop tutorial-backdrop"><section ref={dialog} className="tutorial-dialog" role="dialog" aria-modal="true" aria-label="Viasgen-AI Studio使用教程">
     <header><div><HelpCircle size={18}/><span>使用教程</span><small>按自己的节奏来</small></div><button className="icon-button" aria-label="关闭使用教程" onClick={close}><X size={20}/></button></header>
     <div className="tutorial-layout"><nav aria-label="教程章节">{chapters.map((c,i)=><button key={c.name} aria-current={index===i?'step':undefined} onClick={()=>setIndex(i)}><span>{String(i+1).padStart(2,'0')}</span>{c.name}</button>)}</nav>
-    <div className="tutorial-body" ref={body}><small className="tutorial-count">{index+1} / {chapters.length}</small><h2>{chapter.title}</h2><p className="tutorial-intro">{chapter.intro}</p><ol>{chapter.steps.map(([title,text],i)=><li key={title}><span>{i+1}</span><div><h3>{title}</h3><p>{text}</p></div></li>)}</ol>
+    <div className="tutorial-body" ref={body}><small className="tutorial-count">{index+1} / {chapters.length}</small><h2>{chapter.title}</h2><p className="tutorial-intro">{chapter.intro}</p>
     {index===0&&<div className="tutorial-tip"><p role="status">{environment}</p><button className="button" onClick={()=>{sessionStorage.setItem('studio-open-installer','1');settings()}}>检测与安装可选依赖<ArrowRight size={14}/></button><p>只使用 API 可跳过本地引擎。未点击确认前，不下载任何模型。</p></div>}
+<ol>{chapter.steps.map(([title,text],i)=><li key={title}><span>{i+1}</span><div><h3>{title}</h3><p>{text}</p></div></li>)}</ol>
     {chapter.example&&<div className="tutorial-example"><div><b>可以试试这样描述</b><button className="text-button" onClick={async()=>{try{await navigator.clipboard.writeText(chapter.example!);setCopied('已复制，可粘贴到创作栏')}catch{setCopied('请选中下方文字复制')}}}><Copy size={13}/>复制示例</button></div><p>{chapter.example}</p>{copied&&<small role="status">{copied}</small>}</div>}
     {chapter.tip&&<p className="tutorial-tip">{chapter.tip}</p>}{index===1&&<button className="button" onClick={settings}>打开设置与连接<ArrowRight size={14}/></button>}
     {chapter.faq&&<div className="tutorial-faq"><h3>遇到问题时</h3>{chapter.faq.map(([q,a])=><details key={q}><summary>{q}</summary><p>{a}</p></details>)}</div>}

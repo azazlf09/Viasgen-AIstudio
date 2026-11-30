@@ -5,7 +5,7 @@ import {downloadVerified,sourceUrl} from './install-download.mjs'
 export const catalog=JSON.parse(fs.readFileSync(new URL('./install-catalog.json',import.meta.url),'utf8'))
 const marker='.viasgen-managed.json'
 export function managedDirectory(root,id) {
-  if(typeof root!=='string'||!path.isAbsolute(root)||root.startsWith('\\\\')||root.includes('\0')||path.resolve(root)===path.parse(path.resolve(root)).root)throw Error('请选择本机磁盘下的独立安装文件夹')
+  if(typeof root!=='string'||!path.isAbsolute(root)||root.startsWith('\\\\')||root.includes('\0'))throw Error('请选择本机磁盘下的独立安装文件夹')
   const folder=path.join(path.resolve(root),id),file=path.join(folder,marker)
   if(fs.existsSync(folder)&&fs.readdirSync(folder).length&&!fs.existsSync(file))throw Error('目录已有文件且不由本应用管理，不会覆盖；请选择新目录或复用现有引擎')
   if(fs.existsSync(file)&&JSON.parse(fs.readFileSync(file,'utf8')).id!==id)throw Error('安装目录标记不匹配')
@@ -33,6 +33,7 @@ export async function installEngine(id,options,ctx) {
   fs.mkdirSync(folder,{recursive:true});fs.writeFileSync(path.join(folder,marker),JSON.stringify({id,recipe:1}))
   const cache=path.join(folder,'.downloads'),tools=path.join(folder,'.tools'),env={UV_PYTHON_INSTALL_DIR:path.join(folder,'runtime/python'),UV_CACHE_DIR:path.join(folder,'runtime/cache'),UV_HTTP_TIMEOUT:'900',...(source==='china'?{UV_PYTHON_INSTALL_MIRROR:'https://gh-proxy.com/https://github.com/astral-sh/python-build-standalone/releases/download'}:{}),UV_DEFAULT_INDEX:source==='china'?'https://pypi.tuna.tsinghua.edu.cn/simple':'https://pypi.org/simple',UV_INDEX_PYPI:source==='china'?'https://pypi.tuna.tsinghua.edu.cn/simple':'https://pypi.org/simple'}
   const run=(exe,args,cwd=folder)=>runCommand(exe,args,{...ctx,cwd,env,onChild:pid=>fs.writeFileSync(path.join(folder,'.install-process.json'),JSON.stringify({pid}))})
+  const temp=path.join(folder,'.downloads/tmp');fs.mkdirSync(temp,{recursive:true});Object.assign(env,{TEMP:temp,TMP:temp,PIP_CACHE_DIR:path.join(folder,'runtime/pip-cache')})
   async function archive(item,key,dest,strip=true){
     ctx.log(`下载与校验 ${key}`)
     const zip=await downloadVerified({...item,url:sourceUrl(item.url,source)},path.join(cache,key+'.zip'),ctx)

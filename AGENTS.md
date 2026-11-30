@@ -85,3 +85,11 @@ Windows 本地 AI 创作桌面工具：同一项目在无限画布与瀑布流�
 用户授权整合工作流与插件。`src/builtin-workflows.mjs` 提供十套干净模板；`server/workflow-library.mjs` / `WorkflowLibrary.tsx` 检测后只加入设置草稿，不直接写 providers、不覆盖同 ID。实验二采、Ref2VA、基础对照只检测/导出；Relay 仍走既有后处理。`install-plugins.mjs` / `plugin-catalog.json` 固定四个插件版本与 SHA，保留已有目录，仅补缺失包并锁住已安装 Python 版本；安装时要求后台离线。统一 whitelist 新增 latent upscaler，新用户默认 8189。新增 latent3d/ref2va 模型包。
 
 在新装 CPU 隔离环境完成三插件安装与实际节点加载，十套内置模板模型/映射检查通过；现有 CUDA 环境实际跑通新 H3 原始和自动扩写模板。测试后台已关闭，未改正式 data、模型或 Python 环境。详情见 docs/内置工作流与插件安装.md；不得将此写成全新 Windows/CUDA 全模型已验收。
+
+## 2026-11-30 路径与首次检测修复
+
+用户已明确授权将 `azazlf09/Viasgen-AIstudio` 改为公开仓库，取代上文私有发布限制；仍禁止提交用户数据、凭据、原站研究文件及模型。未指定开源许可证。
+
+`DirectoryInput.tsx` 复用桌面文件夹选择 IPC；安装根目录、ComfyUI 模型目录、语音模型目录可独立设置，后台引擎页可选择已有安装。`install-paths.mjs` 统一绝对本机路径校验与旧配置回退；`engines.json` 的 modelRoot 同时供安装器和启动参数使用，运行中拒绝更换。保存路径不创建引擎子目录，避免新安装被非空目录保护拒绝；安装缓存、Python、插件临时目录跟随后台根目录。VoiceStudio 使用按模型路径区分的 OMNIVOICE_ENV_FILE，避免上游旧全局配置覆盖选择；下载前核对其实际模型目录。
+
+首次检测由 `data/installation.json` 的 onboardingSeen/completed 与浏览器教程状态共同判断，新工作区不会被旧缓存跳过；关闭教程记忆到工作区。现有用户仍可手动重看。93 项后端测试和浏览器/Electron UI 通过；Electron 目录对话框使用受控返回值，真实 preload/IPC 已覆盖。隔离 CPU 后台验证 ComfyUI 新目录枚举及 VoiceStudio effective 路径，未改正式配置或停止用户的 8189 后台。详见 docs/首次安装与下载源.md。

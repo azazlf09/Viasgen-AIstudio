@@ -38,8 +38,8 @@ export default function App() {
   const p = s.projects.find(p => p.id === s.currentId)
   const draft = p ? nodeDraft(p, p.mode === 'canvas' ? s.selectedNode : undefined) : undefined!
   const [tutorialOpen,setTutorialOpen]=useState(false),tutorialChecked=useRef(false)
-  const dismissTutorial=useCallback(()=>{setTutorialOpen(false);try{localStorage.setItem(tutorialSeenKey,'1')}catch{}},[])
-  useEffect(()=>{if(!s.ready||!p||tutorialChecked.current)return;tutorialChecked.current=true;try{if(!localStorage.getItem(tutorialSeenKey))setTutorialOpen(true)}catch{setTutorialOpen(true)}},[s.ready,p?.id])
+  const dismissTutorial=useCallback(async()=>{try{await request('POST','/api/install/onboarding',{});setTutorialOpen(false);try{localStorage.setItem(tutorialSeenKey,'1')}catch{}}catch(e){useStudio.getState().notify('首次设置状态保存失败：'+(e as Error).message)}},[])
+  useEffect(()=>{if(!s.ready||!p||tutorialChecked.current)return;tutorialChecked.current=true;request('GET','/api/install').then(r=>{try{if(r.firstRun||!localStorage.getItem(tutorialSeenKey))setTutorialOpen(true)}catch{setTutorialOpen(true)}}).catch(()=>setTutorialOpen(true))},[s.ready,p?.id])
   const [workflowOpen,setWorkflowOpen]=useState(false)
   const [creativeOpen,setCreativeOpen]=useState(false)
   const [maskAsset,setMaskAsset]=useState<Asset|null>(null)
@@ -160,7 +160,7 @@ export default function App() {
     </div>
     {p.mode === 'feed' && <FeedComposer key={p.id} project={p} draft={draft} composerRef={composerRef} withAssets={assetPanel} submitting={submitting} issues={activeTask.inputIssues} onUpload={()=>pickFiles(true)} onSubmit={submit} onAssistant={()=>setCreativeOpen(true)}/>}
     </main>
-    {tutorialOpen&&<Tutorial close={dismissTutorial} settings={()=>{dismissTutorial();useStudio.setState({settingsOpen:true})}}/>}
+    {tutorialOpen&&<Tutorial close={dismissTutorial} settings={async()=>{await dismissTutorial();useStudio.setState({settingsOpen:true})}}/>}
     {workflowOpen && <WorkflowRunner close={()=>setWorkflowOpen(false)}/>}
     {creativeOpen && <CreativePanel key={p.id} close={()=>setCreativeOpen(false)}/>}
     {maskAsset && <MaskEditor asset={maskAsset} close={()=>setMaskAsset(null)}/>}

@@ -29,6 +29,11 @@ else {
       const result = await response.json(); if (!response.ok) throw new Error(result.error); return result
     })
     window = new BrowserWindow({ width: 1440, height: 960, minWidth: 1000, minHeight: 700, backgroundColor: '#101113', title: 'Viasgen-AI Studio', icon: path.join(root, 'artifacts/studio.ico'), autoHideMenuBar: true, webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, nodeIntegration: false, sandbox: true } })
+    ipcMain.handle('studio:choose-directory',async(event,current)=>{
+      if(event.sender!==window.webContents||event.senderFrame!==window.webContents.mainFrame)throw new Error('请求不受支持')
+      const result=await dialog.showOpenDialog(window,{title:'选择后台或模型存放目录',properties:['openDirectory','createDirectory'],...(typeof current==='string'&&path.isAbsolute(current)?{defaultPath:current}:{})})
+      return result.canceled?null:result.filePaths[0]||null
+    })
     const allowed = new Set(['https://jimeng.jianying.com/ai-tool/install', 'https://developers.openai.com/codex/cli/', 'https://code.claude.com/docs/en/setup', 'https://www.liblib.tv/', 'https://jimeng.jianying.com/ai-tool/home'])
     window.webContents.setWindowOpenHandler(({ url }) => { if (allowed.has(url)) shell.openExternal(url); return { action: 'deny' } })
     window.webContents.on('will-navigate', (event, url) => { if (new URL(url).origin !== running.url) event.preventDefault() })
